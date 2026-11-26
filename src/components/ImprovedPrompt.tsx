@@ -10,20 +10,23 @@ interface ImprovedPromptProps {
 export function ImprovedPrompt({ result, originalScore, onCopy, onUse }: ImprovedPromptProps) {
   const gain = result.analysis.overall - originalScore;
   return (
-    <section className="card" aria-labelledby="improved-heading">
+    <section className="panel panel--forged" aria-labelledby="improved-heading">
       <h2 id="improved-heading">Improved prompt</h2>
-      <p className="muted">
-        Rewritten by {result.source === 'gemini' ? 'Google Gemini' : 'the built-in rule engine'}. Score {originalScore} → {result.analysis.overall}
-        {gain > 0 ? ` (+${gain})` : ''}.
+      <p className="panel__summary">
+        Rewritten by {result.source === 'gemini' ? 'Google Gemini' : 'the built-in rule engine'}.{' '}
+        <strong className="gain">
+          {originalScore} → {result.analysis.overall}
+          {gain > 0 ? ` (+${gain})` : ''}
+        </strong>
       </p>
-      <pre className="improved" role="region" tabIndex={0} aria-label="Improved prompt text (scrollable)">
+      <pre className="forged" role="region" tabIndex={0} aria-label="Improved prompt text (scrollable)">
         {result.improvedPrompt}
       </pre>
       <div className="actions">
-        <button type="button" className="button" onClick={onCopy}>
+        <button type="button" className="button button--molten" onClick={onCopy}>
           Copy prompt
         </button>
-        <button type="button" className="button button--secondary" onClick={onUse}>
+        <button type="button" className="button button--ghost" onClick={onUse}>
           Edit this version
         </button>
       </div>

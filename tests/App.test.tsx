@@ -45,7 +45,7 @@ describe('App', () => {
   it('analyses a prompt, shows the score and announces it', async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
-    await user.click(screen.getByRole('button', { name: 'Use example' }));
+    await user.click(screen.getByRole('button', { name: 'Climate change lesson' }));
     await user.click(screen.getByRole('button', { name: 'Analyse prompt' }));
     expect(screen.getByRole('heading', { name: 'Prompt score' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/Analysis complete\. Score \d+ out of 100/);
@@ -110,6 +110,17 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server');
   });
 
+  it('heats the live gauge as building blocks are added', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.getByRole('meter', { name: /no prompt yet/ })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Your prompt'), 'You are a chef. Write a recipe for my family as a numbered list.');
+    await waitFor(() => expect(screen.getByRole('meter', { name: /Live prompt score \d+ out of 100/ })).toBeInTheDocument());
+    const legend = screen.getByRole('list', { name: 'Building blocks detected while you type' });
+    expect(legend).toHaveTextContent('Role / persona present');
+    expect(legend).toHaveTextContent('Examples missing');
+  });
+
   it('applies a prompt pattern from the library', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -125,9 +136,16 @@ describe('App', () => {
     await user.tab();
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole('button', { name: 'Use example' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Climate change lesson' })).toHaveFocus();
     await user.keyboard('{Enter}');
+    expect(screen.getByLabelText('Your prompt')).toHaveValue('Write something about climate change for my class.');
+    await user.tab();
+    await user.tab();
     await user.tab();
     expect(screen.getByLabelText('Your prompt')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Analyse prompt' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('heading', { name: 'Prompt score' })).toBeInTheDocument();
   });
 });

@@ -6,35 +6,22 @@ interface ScoreCardProps {
   title: string;
 }
 
-const GRADE_CLASS: Record<AnalysisResult['grade'], string> = {
-  Excellent: 'grade grade--excellent',
-  Good: 'grade grade--good',
-  Fair: 'grade grade--fair',
-  Weak: 'grade grade--weak',
-};
-
 export function ScoreCard({ analysis, headingId, title }: ScoreCardProps) {
-  return (
-    <section className="card" aria-labelledby={headingId}>
-      <h2 id={headingId}>{title}</h2>
-      <p className="score">
-        <span className="score__value">{analysis.overall}</span>
-        <span className="score__max">/100</span>
-        <span className={GRADE_CLASS[analysis.grade]}>{analysis.grade}</span>
-      </p>
-      <meter className="meter" min={0} max={100} low={40} high={65} optimum={100} value={analysis.overall} aria-label={`Overall prompt score ${analysis.overall} out of 100`} />
-      <p className="muted">{analysis.wordCount} words</p>
+  const present = analysis.dimensions.filter((dimension) => dimension.passed).length;
 
-      <h3>Breakdown</h3>
-      <ul className="dimensions">
+  return (
+    <section className="panel" aria-labelledby={headingId}>
+      <h2 id={headingId}>{title}</h2>
+      <p className="panel__summary">
+        <strong className="panel__score">{analysis.overall}/100</strong> {analysis.grade}. {present} of 6 building blocks present, {analysis.wordCount}{' '}
+        words.
+      </p>
+
+      <ul className="blocks">
         {analysis.dimensions.map((dimension) => (
-          <li key={dimension.id} className="dimension">
-            <span className="dimension__label">
-              <span aria-hidden="true" className={dimension.passed ? 'dot dot--pass' : 'dot dot--fail'} />
-              {dimension.label}
-              <span className="visually-hidden">{dimension.passed ? ' (present)' : ' (missing)'}</span>
-            </span>
-            <span className="dimension__score">{dimension.score}</span>
+          <li key={dimension.id} className={dimension.passed ? 'block block--pass' : 'block block--fail'}>
+            <span className="block__name">{dimension.label}</span>
+            <span className="block__state">{dimension.passed ? 'Present' : 'Missing'}</span>
           </li>
         ))}
       </ul>

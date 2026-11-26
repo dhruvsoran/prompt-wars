@@ -6,17 +6,15 @@ interface PatternLibraryProps {
 
 export function PatternLibrary({ onApply }: PatternLibraryProps) {
   return (
-    <section className="card" aria-labelledby="patterns-heading">
-      <h2 id="patterns-heading">Prompt pattern library</h2>
-      <p className="muted">Proven techniques. Applying one wraps your current prompt.</p>
-      <ul className="patterns">
+    <section className="techniques" aria-labelledby="patterns-heading">
+      <h2 id="patterns-heading">Prompt techniques</h2>
+      <p className="muted">Six proven techniques. Applying one wraps the prompt that is in the editor.</p>
+      <ul className="technique-list">
         {PROMPT_PATTERNS.map((pattern) => (
-          <li key={pattern.id} className="pattern">
-            <div>
-              <h3 className="pattern__name">{pattern.name}</h3>
-              <p className="pattern__description">{pattern.description}</p>
-            </div>
-            <button type="button" className="button button--secondary" onClick={() => onApply(pattern.id)} aria-label={`Apply ${pattern.name} pattern`}>
+          <li key={pattern.id} className="technique">
+            <h3 className="technique__name">{pattern.name}</h3>
+            <p className="technique__description">{pattern.description}</p>
+            <button type="button" className="button button--ghost button--small" onClick={() => onApply(pattern.id)} aria-label={`Apply ${pattern.name} pattern`}>
               Apply
             </button>
           </li>
