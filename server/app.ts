@@ -1,0 +1,115 @@
+/**
+ * Express application factory. Kept separate from the listener so it can be
+ * tested with supertest and given a fake improver.
+ */
+import path from 'node:path';
+import compression from 'compression';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
+import { analyzePrompt } from '../shared/analyzer.js';
+import { PROMPT_PATTERNS } from '../shared/patterns.js';
+import { promptRequestSchema } from '../shared/schemas.js';
+import type { Improver } from './gemini.js';
+
+export interface AppOptions {
+  improver: Improver;
+  /** Directory with the built front-end. Omit to serve the API only. */
+  staticDir?: string;
+  /** Requests per minute per IP for /api. */
+  rateLimitPerMinute?: number;
+}
+
+export function createApp({ improver, staticDir, rateLimitPerMinute = 30 }: AppOptions): express.Express {
+  const app = express();
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1); // Cloud Run / reverse proxies set X-Forwarded-For.
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'"],
+          imgSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+        },
+      },
+      referrerPolicy: { policy: 'no-referrer' },
+    }),
+  );
+  app.use(compression());
+  app.use(express.json({ limit: '16kb' }));
+
+  const api = express.Router();
+  api.use(
+    rateLimit({
+      windowMs: 60_000,
+      limit: rateLimitPerMinute,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      message: { error: 'Too many requests, please try again in a minute.' },
+    }),
+  );
+
+  api.get('/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  api.get('/patterns', (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.json({ patterns: PROMPT_PATTERNS });
+  });
+
+  api.post('/analyze', (req, res) => {
+    const parsed = promptRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' });
+      return;
+    }
+    res.json(analyzePrompt(parsed.data.prompt));
+  });
+
+  api.post('/improve', async (req, res, next) => {
+    const parsed = promptRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' });
+      return;
+    }
+    try {
+      const improvement = await improver.improve(parsed.data.prompt);
+      res.json({ ...improvement, analysis: analyzePrompt(improvement.improvedPrompt) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  api.use((_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+
+  app.use('/api', api);
+
+  if (staticDir) {
+    app.use(express.static(staticDir, { maxAge: '1y', immutable: true, index: false }));
+    app.get('*', (_req, res) => {
+      res.set('Cache-Control', 'no-cache');
+      res.sendFile(path.join(staticDir, 'index.html'));
+    });
+  }
+
+  // Body-parser errors (malformed JSON, payload too large) and anything unexpected.
+  app.use((error: Error & { status?: number; type?: string }, _req: Request, res: Response, _next: NextFunction) => {
+    const status = error.status && error.status >= 400 && error.status < 500 ? error.status : 500;
+    if (status === 500) console.error(error);
+    res.status(status).json({ error: status === 500 ? 'Internal server error' : 'Invalid request body' });
+  });
+
+  return app;
+}

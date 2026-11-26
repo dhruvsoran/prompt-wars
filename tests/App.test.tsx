@@ -1,0 +1,133 @@
+// @vitest-environment jsdom
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import axe from 'axe-core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import App from '../src/App';
+
+async function expectNoAxeViolations(container: HTMLElement): Promise<void> {
+  // Colour contrast needs a real layout engine; it is verified manually in the CSS.
+  const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+  expect(results.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
+}
+
+function mockFetchOnce(body: unknown, ok = true, status = 200): ReturnType<typeof vi.fn> {
+  const fetchMock = vi.fn().mockResolvedValue({ ok, status, json: async () => body });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('App', () => {
+  it('renders an accessible page with landmarks and a labelled prompt field', async () => {
+    const { container } = render(<App />);
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.getByLabelText('Your prompt')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#main');
+    await expectNoAxeViolations(container);
+  });
+
+  it('shows a validation error when analysing an empty prompt', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Analyse prompt' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Type or paste a prompt first.');
+    expect(screen.getByLabelText('Your prompt')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Your prompt')).toHaveFocus();
+  });
+
+  it('analyses a prompt, shows the score and announces it', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Use example' }));
+    await user.click(screen.getByRole('button', { name: 'Analyse prompt' }));
+    expect(screen.getByRole('heading', { name: 'Prompt score' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Analysis complete\. Score \d+ out of 100/);
+    expect(screen.getByRole('heading', { name: 'How to improve it' })).toBeInTheDocument();
+    await expectNoAxeViolations(container);
+  });
+
+  it('improves a prompt with AI and lets the user reuse the result', async () => {
+    const fetchMock = mockFetchOnce({
+      improvedPrompt: 'You are a teacher. Explain climate change to students in 5 bullet points.',
+      rationale: ['Added a role.', 'Added a format.'],
+      source: 'gemini',
+      analysis: { overall: 80, grade: 'Good', wordCount: 13, dimensions: [], issues: [] },
+    });
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'Explain climate change');
+    await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
+
+    expect(await screen.findByRole('heading', { name: 'Improved prompt' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/improve', expect.objectContaining({ method: 'POST' }));
+    expect(screen.getByText(/Rewritten by Google Gemini/)).toBeInTheDocument();
+    expect(screen.getByText('Added a format.')).toBeInTheDocument();
+    await expectNoAxeViolations(container);
+
+    await user.click(screen.getByRole('button', { name: 'Edit this version' }));
+    expect(screen.getByLabelText('Your prompt')).toHaveValue('You are a teacher. Explain climate change to students in 5 bullet points.');
+  });
+
+  it('copies the improved prompt to the clipboard', async () => {
+    mockFetchOnce({
+      improvedPrompt: 'Better prompt',
+      rationale: ['Reason'],
+      source: 'rules',
+      analysis: { overall: 50, grade: 'Fair', wordCount: 2, dimensions: [], issues: [] },
+    });
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'Explain tides');
+    await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
+    await user.click(await screen.findByRole('button', { name: 'Copy prompt' }));
+    expect(writeText).toHaveBeenCalledWith('Better prompt');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('copied'));
+  });
+
+  it('shows the server error message when improvement fails', async () => {
+    mockFetchOnce({ error: 'Too many requests, please try again in a minute.' }, false, 429);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'Explain tides');
+    await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many requests');
+  });
+
+  it('shows a friendly message when the network is down', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'Explain tides');
+    await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server');
+  });
+
+  it('applies a prompt pattern from the library', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'What is 17 x 23?');
+    await user.click(screen.getByRole('button', { name: 'Apply Step-by-step reasoning pattern' }));
+    expect((screen.getByLabelText('Your prompt') as HTMLTextAreaElement).value).toContain('step by step');
+    expect(screen.getByRole('status')).toHaveTextContent('Pattern applied');
+  });
+
+  it('is fully keyboard operable', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Use example' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.tab();
+    expect(screen.getByLabelText('Your prompt')).toHaveFocus();
+  });
+});
