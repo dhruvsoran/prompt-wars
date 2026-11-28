@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { createClientFromEnv, GeminiImprover } from './gemini.js';
 import { fastModelsFromEnv, modelsFromEnv } from './models.js';
+import { GeminiJudge } from './judge.js';
 import { GeminiAnswerRunner } from './runner.js';
 import { GeminiTranscriber } from './transcriber.js';
 
@@ -17,6 +18,7 @@ const app = createApp({
   improver: new GeminiImprover(client, models),
   runner: new GeminiAnswerRunner(client, fastModelsFromEnv()),
   transcriber: new GeminiTranscriber(client, fastModelsFromEnv()),
+  judge: new GeminiJudge(client, fastModelsFromEnv()),
   staticDir: process.env.NODE_ENV === 'production' ? staticDir : undefined,
 });
 

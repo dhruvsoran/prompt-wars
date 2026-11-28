@@ -6,7 +6,7 @@ interface PatternLibraryProps {
 
 export function PatternLibrary({ onApply }: PatternLibraryProps) {
   return (
-    <section className="techniques" aria-labelledby="patterns-heading">
+    <section className="techniques" aria-labelledby="patterns-heading" data-reveal>
       <h2 id="patterns-heading">Prompt techniques</h2>
       <p className="muted">Six proven techniques. Applying one wraps the prompt that is in the editor.</p>
       <ul className="technique-list">

@@ -1,8 +1,24 @@
 import type { AnalysisResult } from '../shared/analyzer.js';
 import type { Improvement } from '../shared/improver.js';
+import type { Verification } from '../shared/verify.js';
 
 export interface ImproveResponse extends Improvement {
   analysis: AnalysisResult;
+  verification?: Verification;
+}
+
+export interface Rating {
+  relevance: number;
+  specificity: number;
+  structure: number;
+  usefulness: number;
+}
+
+export interface Verdict {
+  winner: 'original' | 'improved' | 'tie';
+  scores: { original: number; improved: number };
+  ratings: { original: Rating; improved: Rating };
+  reason: string;
 }
 
 export class ApiError extends Error {}
@@ -87,4 +103,34 @@ export async function requestTranscription(audio: Blob, signal?: AbortSignal): P
   const body = (await response.json().catch(() => ({}))) as { text?: string; error?: string };
   if (!response.ok) throw new ApiError(body.error ?? `Request failed (${response.status}).`);
   return body.text ?? '';
+}
+
+function isVerdict(value: Partial<Verdict>): value is Verdict {
+  return (
+    (value.winner === 'original' || value.winner === 'improved' || value.winner === 'tie') &&
+    typeof value.scores?.original === 'number' &&
+    typeof value.scores?.improved === 'number' &&
+    typeof value.ratings?.original === 'object' &&
+    typeof value.ratings?.improved === 'object' &&
+    typeof value.reason === 'string'
+  );
+}
+
+/** Asks the blind judge which test-drive answer better serves the user's goal. */
+export async function requestJudge(task: string, original: string, improved: string, language = 'auto', signal?: AbortSignal): Promise<Verdict> {
+  let response: Response;
+  try {
+    response = await fetch('/api/judge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task, original, improved, language }),
+      signal,
+    });
+  } catch {
+    throw new ApiError('Could not reach the server. Check your connection and try again.');
+  }
+  const body = (await response.json().catch(() => ({}))) as Partial<Verdict> & { error?: string };
+  if (!response.ok) throw new ApiError(body.error ?? `Request failed (${response.status}).`);
+  if (!isVerdict(body)) throw new ApiError('The judge returned an unexpected reply.');
+  return body;
 }

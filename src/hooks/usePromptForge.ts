@@ -20,6 +20,8 @@ export function usePromptForge() {
   const [improvedFrom, setImprovedFrom] = useState('');
   const [isImproving, setIsImproving] = useState(false);
   const [copied, setCopied] = useState(false);
+  /** Stage timings for the pipeline view, in milliseconds. */
+  const [timings, setTimings] = useState<{ analyse?: number; rewrite?: number }>({});
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -52,7 +54,9 @@ export function usePromptForge() {
       event?.preventDefault();
       if (rejectEmpty()) return;
       setError('');
+      const started = performance.now();
       const result = analyzePrompt(trimmed);
+      setTimings({ analyse: performance.now() - started });
       setAnalysis(result);
       setImprovement(null);
       setStatus(`Analysis complete. Score ${result.overall} out of 100, rated ${result.grade}.`);
@@ -70,9 +74,13 @@ export function usePromptForge() {
     setIsImproving(true);
     setImprovement(null);
     setStatus('Improving your prompt…');
+    const analyseStart = performance.now();
     setAnalysis(analyzePrompt(trimmed));
+    const rewriteStart = performance.now();
+    setTimings({ analyse: rewriteStart - analyseStart });
     try {
       const result = await requestImprovement(trimmed, language, controller.signal);
+      setTimings((current) => ({ ...current, rewrite: performance.now() - rewriteStart }));
       setImprovedFrom(trimmed);
       setImprovement(result);
       setStatus(`Improved prompt ready. New score ${result.analysis.overall} out of 100.`);
@@ -148,6 +156,7 @@ export function usePromptForge() {
     improvement,
     improvedFrom,
     isImproving,
+    timings,
     copied,
     error,
     status,

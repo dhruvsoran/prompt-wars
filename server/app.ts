@@ -9,10 +9,12 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { analyzePrompt } from '../shared/analyzer.js';
 import { PROMPT_PATTERNS } from '../shared/patterns.js';
-import { compareRequestSchema, promptRequestSchema, transcribeRequestSchema } from '../shared/schemas.js';
+import { compareRequestSchema, judgeRequestSchema, promptRequestSchema, transcribeRequestSchema } from '../shared/schemas.js';
+import { verifyImprovement } from '../shared/verify.js';
 import type { Improver } from './gemini.js';
 import { describeGeminiError } from './models.js';
 import type { AnswerRunner } from './runner.js';
+import type { Judge } from './judge.js';
 import type { Transcriber } from './transcriber.js';
 
 export interface AppOptions {
@@ -21,13 +23,15 @@ export interface AppOptions {
   runner?: AnswerRunner;
   /** Turns recorded speech into prompt text. Omit to disable voice input. */
   transcriber?: Transcriber;
+  /** Blindly compares the two test-drive answers. Omit to disable the judge. */
+  judge?: Judge;
   /** Directory with the built front-end. Omit to serve the API only. */
   staticDir?: string;
   /** Requests per minute per IP for /api. */
   rateLimitPerMinute?: number;
 }
 
-export function createApp({ improver, runner, transcriber, staticDir, rateLimitPerMinute = 30 }: AppOptions): express.Express {
+export function createApp({ improver, runner, transcriber, judge, staticDir, rateLimitPerMinute = 30 }: AppOptions): express.Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -54,7 +58,8 @@ export function createApp({ improver, runner, transcriber, staticDir, rateLimitP
   app.use(compression());
   // Small JSON bodies everywhere, except recorded audio which gets its own larger limit.
   const smallJson = express.json({ limit: '16kb' });
-  app.use((req, res, next) => (req.path === '/api/transcribe' ? next() : smallJson(req, res, next)));
+  const ownParser = new Set(['/api/transcribe', '/api/judge']);
+  app.use((req, res, next) => (ownParser.has(req.path) ? next() : smallJson(req, res, next)));
 
   const api = express.Router();
   api.use(
@@ -68,7 +73,7 @@ export function createApp({ improver, runner, transcriber, staticDir, rateLimitP
   );
 
   api.get('/health', (_req, res) => {
-    res.json({ status: 'ok', testDrive: Boolean(runner?.available), voice: Boolean(transcriber?.available) });
+    res.json({ status: 'ok', testDrive: Boolean(runner?.available), voice: Boolean(transcriber?.available), judge: Boolean(judge?.available) });
   });
 
   api.get('/patterns', (_req, res) => {
@@ -93,8 +98,7 @@ export function createApp({ improver, runner, transcriber, staticDir, rateLimitP
     }
     try {
       const improvement = await improver.improve(parsed.data.prompt, parsed.data.language);
-      // Scoring reads English keywords, so score the English version of non-English rewrites.
-      res.json({ ...improvement, analysis: analyzePrompt(improvement.englishVersion ?? improvement.improvedPrompt) });
+      res.json(verifyImprovement(parsed.data.prompt, improvement));
     } catch (error) {
       next(error);
     }
@@ -116,6 +120,25 @@ export function createApp({ improver, runner, transcriber, staticDir, rateLimitP
       res.json({ original, improved });
     } catch (error) {
       console.warn(`Test drive failed: ${(error as Error).message}`);
+      res.status(502).json({ error: describeGeminiError(error) });
+    }
+  });
+
+  api.post('/judge', express.json({ limit: '64kb' }), async (req, res) => {
+    const parsed = judgeRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' });
+      return;
+    }
+    if (!judge?.available) {
+      res.status(503).json({ error: 'The judge needs a Gemini API key on the server.' });
+      return;
+    }
+    try {
+      const { task, original, improved, language } = parsed.data;
+      res.json(await judge.judge(task, original, improved, language));
+    } catch (error) {
+      console.warn(`Judge failed: ${(error as Error).message}`);
       res.status(502).json({ error: describeGeminiError(error) });
     }
   });

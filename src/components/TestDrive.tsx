@@ -1,68 +1,97 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, requestComparison, type CompareResponse } from '../api.js';
+import type { Verdict } from '../api.js';
 import { useElapsedSeconds } from '../hooks/useElapsedSeconds.js';
+import type { DriveState, JudgeState } from '../hooks/useTestDrive.js';
 import { markdownToPlainText } from '../plainText.js';
 
 interface TestDriveProps {
-  original: string;
-  improved: string;
-  language?: string;
+  drive: DriveState;
+  judge: JudgeState;
+  onRun: () => void;
 }
 
-type State = { phase: 'idle' } | { phase: 'loading' } | { phase: 'done'; answers: CompareResponse } | { phase: 'error'; message: string };
+const CRITERIA: { key: keyof Verdict['ratings']['original']; label: string }[] = [
+  { key: 'relevance', label: 'Relevance' },
+  { key: 'specificity', label: 'Specificity' },
+  { key: 'structure', label: 'Structure' },
+  { key: 'usefulness', label: 'Usefulness' },
+];
 
-/** Runs the original and improved prompts through Gemini and shows both answers side by side. */
-export function TestDrive({ original, improved, language = 'auto' }: TestDriveProps) {
-  const [state, setState] = useState<State>({ phase: 'idle' });
-  const abortRef = useRef<AbortController | null>(null);
+function VerdictCard({ verdict }: { verdict: Verdict }) {
+  const headline =
+    verdict.winner === 'tie' ? 'It’s a tie' : verdict.winner === 'improved' ? 'The improved prompt wins' : 'The original prompt wins';
+  return (
+    <div className={`verdict verdict--${verdict.winner} reveal`}>
+      <div className="verdict__head">
+        <p className="verdict__title">
+          <span className="verdict__badge" aria-hidden="true">
+            ⚖
+          </span>
+          Blind judge: {headline}
+        </p>
+        <p className="verdict__scores">
+          <span className="verdict__score verdict__score--improved">Improved {verdict.scores.improved}</span>
+          <span className="verdict__score">Original {verdict.scores.original}</span>
+        </p>
+      </div>
+      <p className="verdict__reason">{verdict.reason}</p>
+      <table className="verdict__table">
+        <caption className="visually-hidden">Judge ratings out of 10</caption>
+        <thead>
+          <tr>
+            <th scope="col">Criterion</th>
+            <th scope="col">Original</th>
+            <th scope="col">Improved</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CRITERIA.map(({ key, label }) => (
+            <tr key={key}>
+              <th scope="row">{label}</th>
+              <td>{verdict.ratings.original[key]}/10</td>
+              <td>{verdict.ratings.improved[key]}/10</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted verdict__note">The judge saw the two answers in a shuffled order without knowing which prompt produced which.</p>
+    </div>
+  );
+}
 
-  useEffect(() => () => abortRef.current?.abort(), []);
-
-  const run = useCallback(async () => {
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setState({ phase: 'loading' });
-    try {
-      const answers = await requestComparison(original, improved, language, controller.signal);
-      setState({ phase: 'done', answers });
-    } catch (caught) {
-      if (controller.signal.aborted) return;
-      setState({ phase: 'error', message: caught instanceof ApiError ? caught.message : 'Something went wrong. Please try again.' });
-    }
-  }, [original, improved, language]);
-
-  const isLoading = state.phase === 'loading';
-  const seconds = useElapsedSeconds(isLoading);
+/** Pipeline stages 4 and 5: side-by-side answers and the blind judge's verdict. */
+export function TestDrive({ drive, judge, onRun }: TestDriveProps) {
+  const isLoading = drive.phase === 'running';
+  const seconds = useElapsedSeconds(isLoading || judge.phase === 'running');
+  const answers = drive.answers;
 
   return (
-    <section className="drive reveal" aria-labelledby="drive-heading" aria-busy={isLoading}>
+    <section className="drive reveal" aria-labelledby="drive-heading" aria-busy={isLoading || judge.phase === 'running'}>
       <div className="drive__head">
         <div>
           <h2 id="drive-heading">Test drive</h2>
-          <p className="muted">Send both prompts to Gemini and compare the answers you actually get.</p>
+          <p className="muted">Send both prompts to Gemini, compare the answers, and let a blind judge score them.</p>
         </div>
-        <button type="button" className="button button--molten" onClick={run} disabled={isLoading}>
+        <button type="button" className="button button--molten" onClick={onRun} disabled={isLoading || judge.phase === 'running'}>
           {isLoading && <span className="spinner" aria-hidden="true" />}
-          {isLoading ? 'Running both prompts…' : state.phase === 'done' ? 'Run again' : 'Test drive both prompts'}
+          {isLoading ? 'Running both prompts…' : drive.phase === 'done' ? 'Run again' : 'Test drive both prompts'}
         </button>
       </div>
 
-      {state.phase === 'error' && (
+      {drive.phase === 'error' && (
         <p className="error" role="alert">
-          {state.message}
+          {drive.error}
         </p>
       )}
 
       {isLoading && <p className="muted drive__wait">Waiting for Gemini… {seconds}s</p>}
 
-      {(isLoading || state.phase === 'done') && (
+      {(isLoading || drive.phase === 'done') && (
         <div className="drive__grid">
           <article className="answer answer--before" aria-labelledby="answer-before">
             <h3 id="answer-before">Answer to your original prompt</h3>
-            {state.phase === 'done' ? (
+            {answers ? (
               <div className="answer__text" role="region" tabIndex={0} aria-label="Answer to the original prompt (scrollable)">
-                {markdownToPlainText(state.answers.original)}
+                {markdownToPlainText(answers.original)}
               </div>
             ) : (
               <div className="answer__skeleton" aria-hidden="true">
@@ -74,9 +103,9 @@ export function TestDrive({ original, improved, language = 'auto' }: TestDrivePr
           </article>
           <article className="answer answer--after" aria-labelledby="answer-after">
             <h3 id="answer-after">Answer to the improved prompt</h3>
-            {state.phase === 'done' ? (
+            {answers ? (
               <div className="answer__text" role="region" tabIndex={0} aria-label="Answer to the improved prompt (scrollable)">
-                {markdownToPlainText(state.answers.improved)}
+                {markdownToPlainText(answers.improved)}
               </div>
             ) : (
               <div className="answer__skeleton" aria-hidden="true">
@@ -88,8 +117,21 @@ export function TestDrive({ original, improved, language = 'auto' }: TestDrivePr
           </article>
         </div>
       )}
+
+      {judge.phase === 'running' && <p className="muted drive__wait">The blind judge is scoring both answers… {seconds}s</p>}
+      {judge.phase === 'error' && <p className="notice">Judge unavailable: {judge.error}</p>}
+      {judge.phase === 'done' && judge.verdict && <VerdictCard verdict={judge.verdict} />}
+
       <p className="visually-hidden" role="status" aria-live="polite">
-        {state.phase === 'loading' ? 'Running both prompts through Gemini…' : state.phase === 'done' ? 'Both answers are ready.' : ''}
+        {isLoading
+          ? 'Running both prompts through Gemini…'
+          : judge.phase === 'running'
+            ? 'Both answers are ready. The judge is scoring them.'
+            : judge.phase === 'done' && judge.verdict
+              ? `Judge verdict: ${judge.verdict.winner} wins, improved ${judge.verdict.scores.improved}, original ${judge.verdict.scores.original}.`
+              : drive.phase === 'done'
+                ? 'Both answers are ready.'
+                : ''}
       </p>
     </section>
   );

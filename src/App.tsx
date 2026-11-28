@@ -6,12 +6,16 @@ import { ForgingPanel } from './components/ForgingPanel.js';
 import { HeatGauge } from './components/HeatGauge.js';
 import { ImprovedPrompt } from './components/ImprovedPrompt.js';
 import { PatternLibrary } from './components/PatternLibrary.js';
+import { Pipeline } from './components/Pipeline.js';
 import { PromptXray } from './components/PromptXray.js';
 import { ScoreCard } from './components/ScoreCard.js';
 import { TestDrive } from './components/TestDrive.js';
+import { WelcomeCurtain } from './components/WelcomeCurtain.js';
 import { prefersReducedMotion } from './hooks/useCountUp.js';
 import { useElapsedSeconds } from './hooks/useElapsedSeconds.js';
 import { usePromptForge } from './hooks/usePromptForge.js';
+import { useScrollReveal } from './hooks/useScrollReveal.js';
+import { useTestDrive } from './hooks/useTestDrive.js';
 import { useVoiceInput } from './hooks/useVoiceInput.js';
 
 const SAMPLE_PROMPTS = [
@@ -31,11 +35,13 @@ const EMPTY_DIMENSIONS = analyzePrompt('').dimensions;
 
 export default function App() {
   const forge = usePromptForge();
+  useScrollReveal();
   const ids = { prompt: useId(), hint: useId(), count: useId(), shortcut: useId(), language: useId() };
   const voice = useVoiceInput(forge.appendSpoken);
   const forgingSeconds = useElapsedSeconds(forge.isImproving);
   const recordingSeconds = useElapsedSeconds(voice.state === 'recording');
   const nonLatin = isMostlyNonLatin(forge.prompt);
+  const testDrive = useTestDrive(forge.improvement ? forge.improvedFrom : '', forge.improvement?.improvedPrompt ?? '', forge.language);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   // Bring the finished rewrite into view so the before → after jump is seen.
@@ -48,6 +54,7 @@ export default function App() {
 
   return (
     <>
+      <WelcomeCurtain />
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
@@ -195,6 +202,15 @@ export default function App() {
 
         {forge.prompt.trim() && <PromptXray prompt={forge.prompt} />}
 
+        <Pipeline
+          analysis={forge.analysis}
+          improvement={forge.improvement}
+          isImproving={forge.isImproving}
+          timings={forge.timings}
+          drive={testDrive.drive}
+          judge={testDrive.judge}
+        />
+
         {showResults && (
           <div className="results" ref={resultsRef}>
             {forge.analysis && <ScoreCard analysis={forge.analysis} headingId="score-heading" title="Prompt score" />}
@@ -211,14 +227,7 @@ export default function App() {
           </div>
         )}
 
-        {forge.improvement && (
-          <TestDrive
-            key={forge.improvement.improvedPrompt}
-            original={forge.improvedFrom}
-            improved={forge.improvement.improvedPrompt}
-            language={forge.language}
-          />
-        )}
+        {forge.improvement && <TestDrive drive={testDrive.drive} judge={testDrive.judge} onRun={testDrive.run} />}
 
         <PatternLibrary onApply={forge.applyTechnique} />
       </main>

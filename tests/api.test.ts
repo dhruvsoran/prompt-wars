@@ -21,7 +21,7 @@ describe('API', () => {
   it('GET /api/health reports ok', async () => {
     const response = await request(app).get('/api/health');
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ status: 'ok', testDrive: false, voice: false });
+    expect(response.body).toEqual({ status: 'ok', testDrive: false, voice: false, judge: false });
   });
 
   it('GET /api/patterns returns the cacheable pattern library', async () => {

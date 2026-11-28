@@ -41,3 +41,11 @@ export const transcribeRequestSchema = z.object({
     .max(MAX_AUDIO_BASE64_LENGTH, 'audio is too long (about one minute max)')
     .regex(/^[A-Za-z0-9+/]+={0,2}$/, 'audio must be base64'),
 });
+
+/** Request body for POST /api/judge (blind comparison of the two test-drive answers). */
+export const judgeRequestSchema = z.object({
+  language: languageSchema,
+  task: promptRequestSchema.shape.prompt,
+  original: z.string().trim().min(1, 'original answer is required').max(12000),
+  improved: z.string().trim().min(1, 'improved answer is required').max(12000),
+});

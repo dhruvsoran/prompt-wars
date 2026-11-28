@@ -14,6 +14,20 @@ LIVE : https://prompt-wars-s0bq.onrender.com/
 
 If Gemini is unavailable (no key, quota, timeout), a deterministic rule engine produces the rewrite, so the app always works.
 
+## Why not just ask ChatGPT? The Forge pipeline
+
+A chatbot gives you **one rewrite and asks you to trust it**. PromptForge runs a **five-stage, self-checking pipeline**, and every stage is visible on screen with its result and timing:
+
+| # | Stage | What happens | Why it matters |
+|---|---|---|---|
+| 1 | **Analyse** | Deterministic scoring of 6 building blocks, in the browser, on every keystroke (no network) | Measurable and repeatable: the same prompt always gets the same score |
+| 2 | **Rewrite** | Gemini rewrites the prompt in any of 19 languages (typed or spoken) | Uses AI where it adds the most value |
+| 3 | **Verify** | A quality gate re-scores the rewrite; if it is not better than the original it is **rejected** and a verified rewrite is used | Users never get a worse prompt |
+| 4 | **Test drive** | Both prompts run on Gemini in parallel | Shows real answers, not promises |
+| 5 | **Blind judge** | A separate Gemini call scores both answers on relevance, specificity, structure and usefulness, with the **order shuffled** so it cannot know which prompt is which | Evidence the improvement is real, without position bias |
+
+> ChatGPT rewrites. PromptForge rewrites, **verifies, A/B tests and blindly judges**: measured, not guessed.
+
 ---
 
 ## Problem statement alignment
@@ -62,7 +76,9 @@ Browser (React + TypeScript)
   │                          └─ GeminiImprover ──► Google Gemini (JSON mode)
   │                               └─ fallback: rule-based improver
   ├─ POST /api/compare ──► GeminiAnswerRunner ──► Gemini Flash-Lite (both prompts in parallel, cached)
-  └─ POST /api/transcribe ──► GeminiTranscriber ──► Gemini Flash-Lite (audio → text, any language)
+  ├─ POST /api/transcribe ──► GeminiTranscriber ──► Gemini Flash-Lite (audio → text, any language)
+  └─ POST /api/judge ──► GeminiJudge ──► Gemini Flash-Lite (blind, shuffled, schema-validated verdict)
+  (POST /api/improve also runs shared/verify.ts, the quality gate)
 ```
 
 - **`shared/`**: pure, framework-free logic (analyser, improver, patterns, schemas), used by both client and server.
@@ -73,7 +89,7 @@ Browser (React + TypeScript)
 
 | Area | What was done |
 |---|---|
-| **Testing** | 155 tests with Vitest: unit (analyser, improver, patterns), service (Gemini success, malformed JSON, wrong schema, errors, timeout, caching, LRU eviction), API integration with supertest (validation, 400/404/413/429/500, security headers, static hosting) and UI tests with Testing Library plus **axe-core accessibility audits**. About 99% line coverage. Run `npm test` or `npm run test:coverage`. |
+| **Testing** | 181 tests with Vitest: unit (analyser, improver, patterns), service (Gemini success, malformed JSON, wrong schema, errors, timeout, caching, LRU eviction), API integration with supertest (validation, 400/404/413/429/500, security headers, static hosting) and UI tests with Testing Library plus **axe-core accessibility audits**. About 99% line coverage. Run `npm test` or `npm run test:coverage`. |
 | **Security** | Server-only API key, zod validation, 16 KB body limit, prompt-injection-resistant Gemini call, schema-validated model output, strict CSP and helmet headers, rate limiting, no data storage, generic error messages, non-root Docker image, `npm audit` reports 0 vulnerabilities. See [SECURITY.md](SECURITY.md). |
 | **Efficiency** | Analysis runs instantly in the browser. Gemini responses are LRU-cached. The JS bundle is about 50 KB gzipped, with gzip compression and immutable caching for hashed assets. There are only 8 runtime dependencies, and Gemini calls have a 15-second timeout. |
 | **Accessibility** | WCAG 2.1 AA: skip link, semantic landmarks, one `h1` and a logical heading order, labelled form controls with `aria-describedby`, `role="alert"` errors, an `aria-live` status region, visible focus rings, 44 px touch targets, AA colour contrast in light and dark mode, `prefers-reduced-motion` support, keyboard-scrollable output and state that never relies on colour alone. Enforced by `eslint-plugin-jsx-a11y` (strict) and axe-core tests. |

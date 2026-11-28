@@ -239,9 +239,21 @@ describe('App', () => {
           rationale: ['Added a role.'],
           source: 'gemini',
           analysis: { overall: 80, grade: 'Good', wordCount: 9, dimensions: [], issues: [] },
+          verification: { before: 13, after: 80, passed: true, replaced: false },
         },
       },
       '/api/compare': { body: { original: 'Tides are waves.', improved: '- The Moon pulls the ocean.' } },
+      '/api/judge': {
+        body: {
+          winner: 'improved',
+          scores: { original: 45, improved: 88 },
+          ratings: {
+            original: { relevance: 5, specificity: 4, structure: 4, usefulness: 5 },
+            improved: { relevance: 9, specificity: 9, structure: 8, usefulness: 9 },
+          },
+          reason: 'The improved answer explains the cause clearly.',
+        },
+      },
     });
     const user = userEvent.setup();
     const { container } = render(<App />);
@@ -260,7 +272,37 @@ describe('App', () => {
       language: 'hi',
     });
     expect(screen.getByRole('button', { name: 'Run again' })).toBeInTheDocument();
+
+    expect(await screen.findByText(/Blind judge: The improved prompt wins/)).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Judge ratings out of 10' })).toHaveTextContent('Specificity4/109/10');
+    expect(bodyFor('/api/judge')).toEqual({
+      task: 'Explain tides',
+      original: 'Tides are waves.',
+      improved: '- The Moon pulls the ocean.',
+      language: 'hi',
+    });
+    const pipeline = screen.getByRole('region', { name: 'Forge pipeline' });
+    expect(pipeline).toHaveTextContent('5 of 5');
+    expect(pipeline).toHaveTextContent('Improved wins · 88 vs 45');
+    expect(pipeline).toHaveTextContent('13 → 80 · passed');
     await expectNoAxeViolations(container);
+  });
+
+  it('keeps the answers when the judge reply is malformed', async () => {
+    mockRoutes({
+      '/api/improve': {
+        body: { improvedPrompt: 'Better', rationale: ['r'], source: 'gemini', analysis: { overall: 70, grade: 'Good', wordCount: 1, dimensions: [], issues: [] } },
+      },
+      '/api/compare': { body: { original: 'A', improved: 'B' } },
+      '/api/judge': { body: { status: 'ok' } },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'Explain tides');
+    await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
+    await user.click(await screen.findByRole('button', { name: 'Test drive both prompts' }));
+    expect(await screen.findByText(/Judge unavailable: The judge returned an unexpected reply/)).toBeInTheDocument();
+    expect(screen.getByText('B')).toBeInTheDocument();
   });
 
   it('explains when the test drive is unavailable', async () => {
