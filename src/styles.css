@@ -1802,10 +1802,25 @@ kbd {
   border-radius: 999px;
 }
 
-.verdict__score--improved {
+.verdict__score--win {
   color: #fff;
   background: var(--molten);
   border-color: var(--molten);
+}
+
+.verdict--original .verdict__score--win,
+.verdict--original .verdict__badge {
+  background: var(--ember);
+  border-color: var(--ember);
+}
+
+.verdict__advice {
+  margin: 0 0 0.85rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.92rem;
+  background: var(--soot);
+  border-left: 3px solid var(--ember);
+  border-radius: 4px;
 }
 
 .verdict__reason {

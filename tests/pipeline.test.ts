@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../server/app';
 import type { GenerateContentClient } from '../server/gemini';
-import { GeminiJudge, JUDGE_INSTRUCTION, type Judge } from '../server/judge';
+import { GeminiJudge, JUDGE_INSTRUCTION, relabelReason, type Judge } from '../server/judge';
 import { analyzePrompt } from '../shared/analyzer';
 import { verifyImprovement } from '../shared/verify';
 
@@ -89,6 +89,24 @@ describe('GeminiJudge (stage 5: blind judge)', () => {
     const off = new GeminiJudge(null, ['m']);
     expect(off.available).toBe(false);
     await expect(off.judge('g', 'a', 'b')).rejects.toThrow('GEMINI_API_KEY');
+  });
+});
+
+describe('relabelReason', () => {
+  it('replaces the shuffled labels with what the user knows', () => {
+    expect(relabelReason('Answer 1 includes a clear example, unlike Answer 2.', false)).toBe(
+      'The original answer includes a clear example, unlike the improved answer.',
+    );
+    expect(relabelReason('Answer 1 includes a clear example, unlike Answer 2.', true)).toBe(
+      'The improved answer includes a clear example, unlike the original answer.',
+    );
+    expect(relabelReason('The first answer is vague. The second answer is specific.', true)).toBe(
+      'The improved answer is vague. The original answer is specific.',
+    );
+  });
+
+  it('leaves other text alone', () => {
+    expect(relabelReason('Both are equally clear.', true)).toBe('Both are equally clear.');
   });
 });
 

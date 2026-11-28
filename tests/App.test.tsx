@@ -288,6 +288,32 @@ describe('App', () => {
     await expectNoAxeViolations(container);
   });
 
+  it('highlights the original when it wins and suggests keeping it', async () => {
+    mockRoutes({
+      '/api/improve': {
+        body: { improvedPrompt: 'Better', rationale: ['r'], source: 'gemini', analysis: { overall: 70, grade: 'Good', wordCount: 1, dimensions: [], issues: [] } },
+      },
+      '/api/compare': { body: { original: 'A', improved: 'B' } },
+      '/api/judge': {
+        body: {
+          winner: 'original',
+          scores: { original: 100, improved: 93 },
+          ratings: { original: { relevance: 10, specificity: 10, structure: 10, usefulness: 10 }, improved: { relevance: 10, specificity: 9, structure: 9, usefulness: 9 } },
+          reason: 'The original answer includes a concrete example.',
+        },
+      },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'Explain recursion');
+    await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
+    await user.click(await screen.findByRole('button', { name: 'Test drive both prompts' }));
+    expect(await screen.findByText(/The original prompt wins/)).toBeInTheDocument();
+    expect(screen.getByText('Original 100')).toHaveClass('verdict__score--win');
+    expect(screen.getByText('Improved 93')).not.toHaveClass('verdict__score--win');
+    expect(screen.getByText(/already worked well for this task/)).toBeInTheDocument();
+  });
+
   it('keeps the answers when the judge reply is malformed', async () => {
     mockRoutes({
       '/api/improve': {

@@ -29,11 +29,18 @@ function VerdictCard({ verdict }: { verdict: Verdict }) {
           Blind judge: {headline}
         </p>
         <p className="verdict__scores">
-          <span className="verdict__score verdict__score--improved">Improved {verdict.scores.improved}</span>
-          <span className="verdict__score">Original {verdict.scores.original}</span>
+          <span className={verdict.winner === 'improved' ? 'verdict__score verdict__score--win' : 'verdict__score'}>Improved {verdict.scores.improved}</span>
+          <span className={verdict.winner === 'original' ? 'verdict__score verdict__score--win' : 'verdict__score'}>Original {verdict.scores.original}</span>
         </p>
       </div>
       <p className="verdict__reason">{verdict.reason}</p>
+      {verdict.winner !== 'improved' && (
+        <p className="verdict__advice">
+          {verdict.winner === 'original'
+            ? 'Your original prompt already worked well for this task, so keep it. Or choose “Edit this version” and remove any limits that held the answer back.'
+            : 'Both prompts work equally well here, so use whichever you prefer.'}
+        </p>
+      )}
       <table className="verdict__table">
         <caption className="visually-hidden">Judge ratings out of 10</caption>
         <thead>

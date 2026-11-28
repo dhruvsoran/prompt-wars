@@ -50,6 +50,19 @@ export const JUDGE_INSTRUCTION = [
 
 const JUDGE_TIMEOUT_MS = 20_000;
 
+/**
+ * The judge only knows "Answer 1" and "Answer 2". Rewrite those labels to
+ * "the original answer" / "the improved answer" so the reason makes sense to users.
+ */
+export function relabelReason(reason: string, improvedFirst: boolean): string {
+  const label = (slot: '1' | '2') => ((slot === '1') === improvedFirst ? 'the improved answer' : 'the original answer');
+  return reason
+    .replace(/\b(?:the\s+)?(first|second)\s+answer\b/gi, (_match, which: string) => label(which.toLowerCase() === 'first' ? '1' : '2'))
+    .replace(/\b(?:the\s+)?answer\s*([12])\b/gi, (_match, slot: '1' | '2') => label(slot))
+    .replace(/^the /, 'The ')
+    .replace(/([.!?]\s+)the /g, '$1The ');
+}
+
 function overall(rating: Rating): number {
   return Math.round(((rating.relevance + rating.specificity + rating.structure + rating.usefulness) / 4) * 10);
 }
@@ -100,7 +113,7 @@ export class GeminiJudge implements Judge {
       winner,
       scores: { original: overall(originalRating), improved: overall(improvedRating) },
       ratings: { original: originalRating, improved: improvedRating },
-      reason: reply.reason,
+      reason: relabelReason(reply.reason, improvedFirst),
     };
   }
 }
