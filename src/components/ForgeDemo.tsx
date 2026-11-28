@@ -56,8 +56,7 @@ export function ForgeDemo() {
     if (paused) return;
     let timer: ReturnType<typeof setTimeout>;
     if (phase === 'typing') {
-      timer =
-        typed < scenario.raw.length ? setTimeout(() => setTyped((count) => count + 1), TYPE_MS) : setTimeout(() => setPhase('forging'), 500);
+      timer = typed < scenario.raw.length ? setTimeout(() => setTyped((count) => count + 1), TYPE_MS) : setTimeout(() => setPhase('forging'), 500);
     } else if (phase === 'forging') {
       timer = setTimeout(() => setPhase('forged'), FORGING_MS);
     } else {
@@ -101,7 +100,9 @@ export function ForgeDemo() {
 
         <div className="demo__row">
           <span className="demo__label">Forged prompt</span>
-          <span className={`demo-score ${phase === 'forged' ? heatClass(shownForged) : 'demo-score--idle'}`}>{phase === 'forged' ? shownForged : '--'}</span>
+          <span className={`demo-score ${phase === 'forged' ? heatClass(shownForged) : 'demo-score--idle'}`}>
+            {phase === 'forged' ? shownForged : '--'}
+          </span>
         </div>
         <pre className={`demo__forged${phase === 'forged' ? ' demo__forged--on' : ''}`}>{scenario.forged}</pre>
 

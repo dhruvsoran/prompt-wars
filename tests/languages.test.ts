@@ -35,7 +35,9 @@ describe('language helpers', () => {
 
 describe('language-aware Gemini calls', () => {
   it('asks the improver to write in the chosen language', async () => {
-    const generateContent = vi.fn(async (_request: GeminiRequest) => ({ text: JSON.stringify({ improvedPrompt: 'बेहतर', rationale: ['कारण'], englishVersion: 'Better' }) }));
+    const generateContent = vi.fn(async (_request: GeminiRequest) => ({
+      text: JSON.stringify({ improvedPrompt: 'बेहतर', rationale: ['कारण'], englishVersion: 'Better' }),
+    }));
     const improver = new GeminiImprover({ generateContent }, ['m'], 1000, { warn: vi.fn() });
     const result = await improver.improve('story', 'hi');
     expect(generateContent.mock.calls[0]?.[0].config.systemInstruction).toContain('in Hindi');

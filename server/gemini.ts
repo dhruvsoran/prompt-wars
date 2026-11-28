@@ -64,7 +64,6 @@ export function languageInstruction(language?: string): string {
 const DEFAULT_TIMEOUT_MS = 20_000;
 const CACHE_LIMIT = 100;
 
-
 export class GeminiImprover implements Improver {
   private readonly cache = new LruCache<Improvement>(CACHE_LIMIT);
   private readonly router: ModelRouter | null;
@@ -118,7 +117,10 @@ export class GeminiImprover implements Improver {
  * stray quotes and spaces that often sneak in when pasting into a dashboard.
  */
 export function readApiKey(env: NodeJS.ProcessEnv = process.env): string | null {
-  const raw = (env.GEMINI_API_KEY ?? env.GOOGLE_API_KEY ?? '').trim().replace(/^["']|["']$/g, '').trim();
+  const raw = (env.GEMINI_API_KEY ?? env.GOOGLE_API_KEY ?? '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim();
   return raw || null;
 }
 

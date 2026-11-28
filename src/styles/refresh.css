@@ -1,0 +1,358 @@
+/* Modern geometry: radii, shadows, cards, marquee and comparison table. */
+
+/* =====================================================================
+   Modern refresh layer: one type family, softer geometry, layered depth.
+   Kept last so it refines the base styles above.
+   ===================================================================== */
+
+main,
+.site-footer {
+  width: min(1200px, 100% - 2.5rem);
+}
+
+.site-header {
+  padding-inline: max(1.25rem, calc((100% - 1200px) / 2));
+}
+
+h1,
+h2,
+.gauge-title,
+.heat__number,
+.stage__title,
+.verdict__title,
+.demo-score,
+.compare__score,
+.step__title,
+.logo__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+h1 {
+  line-height: 1.02;
+}
+
+.hero h1 {
+  font-size: clamp(2.6rem, 5.4vw, 4.5rem);
+  max-width: 13ch;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+  line-height: 1.15;
+}
+
+.logo__name {
+  font-size: 1.35rem;
+}
+
+.heat__number {
+  font-size: clamp(3.4rem, 7vw, 4.6rem);
+  letter-spacing: -0.04em;
+}
+
+/* Hero badge. */
+.hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  padding: 0.3rem 0.85rem 0.3rem 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ash);
+  background: var(--soot);
+  border: 1px solid var(--seam);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+}
+
+.hero__badge-new {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+  color: #fff;
+  background: var(--molten);
+  border-radius: 999px;
+}
+
+/* Living aurora behind the hero (slow, and off under reduced motion). */
+@keyframes aurora {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-6%, 4%, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(4%, -3%, 0) scale(1);
+  }
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -10%;
+  right: -12%;
+  width: 70%;
+  height: 120%;
+  background:
+    radial-gradient(closest-side at 35% 40%, rgb(63 166 107 / 0.28), transparent 70%),
+    radial-gradient(closest-side at 70% 65%, rgb(183 121 31 / 0.16), transparent 70%),
+    radial-gradient(closest-side at 55% 20%, rgb(47 111 163 / 0.12), transparent 70%);
+  filter: blur(10px);
+  animation: aurora 16s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+/* Softer, layered surfaces. */
+.workbench,
+.demo,
+.drive {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.xray,
+.stage,
+.verdict,
+.why__scroll {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.answer,
+.forged,
+.demo__forged,
+.textarea,
+.block,
+.issue,
+.gauge-note,
+.notice,
+.verdict__advice {
+  border-radius: var(--radius-sm);
+}
+
+.button {
+  border-radius: 12px;
+  min-height: 50px;
+  padding-inline: 1.5rem;
+}
+
+.button--small {
+  min-height: 40px;
+  padding-inline: 1rem;
+}
+
+.button--molten {
+  background: linear-gradient(135deg, #24935c, var(--molten) 55%, var(--white-hot));
+  box-shadow: 0 10px 24px -12px rgb(31 122 77 / 0.7);
+}
+
+.button--molten:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--molten), var(--white-hot));
+}
+
+.button--ghost {
+  background: var(--soot);
+}
+
+.chip,
+.language__select,
+.mic {
+  border-radius: 999px;
+}
+
+.language__select {
+  border-radius: 12px;
+}
+
+.textarea {
+  background: var(--soot-deep);
+  border-color: transparent;
+}
+
+.textarea:focus-visible {
+  background: var(--soot);
+}
+
+.ingot,
+.compare__track,
+.demo__forge {
+  border-radius: 999px;
+}
+
+/* Techniques as proper cards. */
+.technique {
+  padding: 1.25rem;
+  background: var(--soot);
+  border: 1px solid var(--seam);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.technique:hover {
+  border-color: rgb(31 122 77 / 0.45);
+  box-shadow: var(--shadow-md);
+}
+
+/* Language marquee. */
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.marquee {
+  margin: 0 0 3rem;
+}
+
+.marquee__title {
+  margin: 0 0 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--slag);
+}
+
+.marquee__viewport {
+  display: flex;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.marquee__viewport:hover .marquee__track {
+  animation-play-state: paused;
+}
+
+.marquee__track {
+  display: flex;
+  flex: none;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0 0.75rem 0 0;
+  list-style: none;
+  animation: marquee 38s linear infinite;
+}
+
+.marquee__item {
+  padding: 0.5rem 1.1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--white-hot);
+  background: var(--soot);
+  border: 1px solid var(--seam);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Why PromptForge comparison. */
+.why {
+  margin-top: 4.5rem;
+}
+
+.why__lead {
+  max-width: 62ch;
+  margin-bottom: 1.5rem;
+}
+
+.why__scroll {
+  overflow-x: auto;
+  background: var(--soot);
+  border: 1px solid var(--seam);
+}
+
+.why__table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+}
+
+.why__table th,
+.why__table td {
+  padding: 0.85rem 1.1rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--seam);
+}
+
+.why__table tbody tr:last-child th,
+.why__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.why__table thead th {
+  font-size: 0.85rem;
+  color: var(--slag);
+  background: var(--soot-deep);
+}
+
+.why__table thead th:last-child {
+  color: #fff;
+  background: var(--molten);
+}
+
+.why__table tbody th {
+  font-weight: 600;
+}
+
+.why__no {
+  color: var(--slag);
+}
+
+.why__yes {
+  font-weight: 600;
+  color: var(--molten);
+  background: rgb(31 122 77 / 0.05);
+}
+
+.why__yes::before {
+  content: '✓ ';
+}
+
+/* Open-in links. */
+.open-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.9rem 0 0;
+  font-size: 0.9rem;
+}
+
+.open-in__link {
+  padding: 0.35rem 0.8rem;
+  font-weight: 600;
+  color: var(--molten);
+  text-decoration: none;
+  background: rgb(31 122 77 / 0.08);
+  border: 1px solid rgb(31 122 77 / 0.3);
+  border-radius: 999px;
+  transition: background-color 150ms ease;
+}
+
+.open-in__link:hover {
+  background: rgb(31 122 77 / 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::after,
+  .marquee__track {
+    animation: none;
+  }
+
+  .marquee__viewport {
+    flex-wrap: wrap;
+    mask-image: none;
+  }
+
+  .marquee__track[aria-hidden='true'] {
+    display: none;
+  }
+
+  .marquee__track {
+    flex-wrap: wrap;
+  }
+}

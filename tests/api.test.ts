@@ -66,7 +66,9 @@ describe('API', () => {
   });
 
   it('rejects bodies larger than 16kb', async () => {
-    const response = await request(app).post('/api/analyze').send({ prompt: 'a'.repeat(20_000) });
+    const response = await request(app)
+      .post('/api/analyze')
+      .send({ prompt: 'a'.repeat(20_000) });
     expect(response.status).toBe(413);
   });
 
@@ -97,6 +99,8 @@ describe('API', () => {
     expect(response.headers['content-security-policy']).toContain("default-src 'self'");
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['referrer-policy']).toBe('no-referrer');
+    expect(response.headers['permissions-policy']).toContain('microphone=(self)');
+    expect(response.headers['permissions-policy']).toContain('camera=()');
   });
 
   it('rate-limits abusive clients', async () => {

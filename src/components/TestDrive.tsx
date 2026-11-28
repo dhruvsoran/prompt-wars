@@ -17,8 +17,7 @@ const CRITERIA: { key: keyof Verdict['ratings']['original']; label: string }[] =
 ];
 
 function VerdictCard({ verdict }: { verdict: Verdict }) {
-  const headline =
-    verdict.winner === 'tie' ? 'It’s a tie' : verdict.winner === 'improved' ? 'The improved prompt wins' : 'The original prompt wins';
+  const headline = verdict.winner === 'tie' ? 'It’s a tie' : verdict.winner === 'improved' ? 'The improved prompt wins' : 'The original prompt wins';
   return (
     <div className={`verdict verdict--${verdict.winner} reveal`}>
       <div className="verdict__head">
@@ -29,8 +28,12 @@ function VerdictCard({ verdict }: { verdict: Verdict }) {
           Blind judge: {headline}
         </p>
         <p className="verdict__scores">
-          <span className={verdict.winner === 'improved' ? 'verdict__score verdict__score--win' : 'verdict__score'}>Improved {verdict.scores.improved}</span>
-          <span className={verdict.winner === 'original' ? 'verdict__score verdict__score--win' : 'verdict__score'}>Original {verdict.scores.original}</span>
+          <span className={verdict.winner === 'improved' ? 'verdict__score verdict__score--win' : 'verdict__score'}>
+            Improved {verdict.scores.improved}
+          </span>
+          <span className={verdict.winner === 'original' ? 'verdict__score verdict__score--win' : 'verdict__score'}>
+            Original {verdict.scores.original}
+          </span>
         </p>
       </div>
       <p className="verdict__reason">{verdict.reason}</p>

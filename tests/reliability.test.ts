@@ -76,7 +76,10 @@ describe('GeminiProbe and GET /api/health/gemini', () => {
   });
 
   it('is exposed over HTTP with 200 when healthy and 503 when not', async () => {
-    const healthy = createApp({ improver: { improve: vi.fn() }, probe: { check: async () => ({ configured: true, ok: true, model: 'm', latencyMs: 5 }) } });
+    const healthy = createApp({
+      improver: { improve: vi.fn() },
+      probe: { check: async () => ({ configured: true, ok: true, model: 'm', latencyMs: 5 }) },
+    });
     const ok = await request(healthy).get('/api/health/gemini');
     expect(ok.status).toBe(200);
     expect(ok.headers['cache-control']).toBe('no-store');
@@ -110,7 +113,9 @@ describe('voice transcription language hints', () => {
   it('passes the language from the API to the transcriber', async () => {
     const transcribe = vi.fn(async () => 'নমস্কার');
     const app = createApp({ improver: { improve: vi.fn() }, transcriber: { available: true, transcribe } });
-    await request(app).post('/api/transcribe').send({ audio: 'A'.repeat(200), mimeType: 'audio/webm', language: 'bn' });
+    await request(app)
+      .post('/api/transcribe')
+      .send({ audio: 'A'.repeat(200), mimeType: 'audio/webm', language: 'bn' });
     expect(transcribe).toHaveBeenCalledWith('A'.repeat(200), 'audio/webm', 'bn');
   });
 });

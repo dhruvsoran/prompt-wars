@@ -14,7 +14,12 @@ export function PatternLibrary({ onApply }: PatternLibraryProps) {
           <li key={pattern.id} className="technique">
             <h3 className="technique__name">{pattern.name}</h3>
             <p className="technique__description">{pattern.description}</p>
-            <button type="button" className="button button--ghost button--small" onClick={() => onApply(pattern.id)} aria-label={`Apply ${pattern.name} pattern`}>
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => onApply(pattern.id)}
+              aria-label={`Apply ${pattern.name} pattern`}
+            >
               Apply
             </button>
           </li>

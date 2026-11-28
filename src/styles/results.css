@@ -1,0 +1,169 @@
+/* Score card, improved prompt, techniques and footer. */
+
+/* ---------- results ---------- */
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 2.5rem;
+  margin-top: 3.5rem;
+}
+
+.panel {
+  border-top: 3px solid var(--seam);
+  padding-top: 1.25rem;
+}
+
+.panel--forged {
+  border-top-color: var(--molten);
+}
+
+.panel__summary {
+  margin: 0 0 1.25rem;
+  color: var(--slag);
+}
+
+.panel__score,
+.gain {
+  color: var(--ash);
+}
+
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem 0.8rem;
+  background: var(--soot);
+  border-left: 3px solid var(--seam);
+  border-radius: 2px;
+}
+
+.block--pass {
+  border-left-color: var(--molten);
+}
+
+.block__name {
+  font-weight: 600;
+}
+
+.block__state {
+  font-size: 0.85rem;
+  color: var(--slag);
+}
+
+.block--pass .block__state {
+  color: var(--molten);
+}
+
+.issues,
+.rationale {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.issue {
+  padding: 0.55rem 0 0.55rem 0.9rem;
+  border-left: 2px solid var(--seam);
+  margin-bottom: 0.5rem;
+}
+
+.issue--high {
+  border-left-color: var(--danger);
+}
+
+.issue--medium {
+  border-left-color: var(--ember);
+}
+
+.issue__severity {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.forged {
+  margin: 0;
+  max-height: 26rem;
+  overflow: auto;
+  padding: 1.1rem 1.25rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--white-hot);
+  background: var(--iron);
+  border: 1px solid var(--seam);
+  border-left: 3px solid var(--molten);
+  border-radius: 3px;
+}
+
+.rationale li {
+  position: relative;
+  padding: 0.25rem 0 0.25rem 1.4rem;
+}
+
+.rationale li::before {
+  content: '';
+  position: absolute;
+  left: 0.2rem;
+  top: 0.8rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--molten);
+  transform: rotate(45deg);
+}
+
+/* ---------- techniques ---------- */
+
+.techniques {
+  margin-top: 4.5rem;
+}
+
+.technique-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 2rem 2.5rem;
+  margin: 1.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.technique {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--seam);
+}
+
+.technique__name {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.technique__description {
+  margin: 0 0 0.5rem;
+  color: var(--slag);
+}
+
+/* ---------- footer ---------- */
+
+.site-footer {
+  padding: 1.5rem 0 2.5rem;
+  border-top: 1px solid var(--seam);
+  color: var(--slag);
+  font-size: 0.9rem;
+}
+
+.site-footer p {
+  margin: 0;
+}

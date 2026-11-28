@@ -34,7 +34,11 @@ describe('findSignals', () => {
 describe('segmentPrompt', () => {
   it('rebuilds the original text exactly', () => {
     const prompt = 'You are a tutor.\nExplain fractions to students in 3 bullet points.';
-    expect(segmentPrompt(prompt).map((segment) => segment.text).join('')).toBe(prompt);
+    expect(
+      segmentPrompt(prompt)
+        .map((segment) => segment.text)
+        .join(''),
+    ).toBe(prompt);
   });
 
   it('marks highlighted and plain segments', () => {

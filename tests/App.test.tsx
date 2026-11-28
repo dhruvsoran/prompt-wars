@@ -296,14 +296,22 @@ describe('App', () => {
   it('highlights the original when it wins and suggests keeping it', async () => {
     mockRoutes({
       '/api/improve': {
-        body: { improvedPrompt: 'Better', rationale: ['r'], source: 'gemini', analysis: { overall: 70, grade: 'Good', wordCount: 1, dimensions: [], issues: [] } },
+        body: {
+          improvedPrompt: 'Better',
+          rationale: ['r'],
+          source: 'gemini',
+          analysis: { overall: 70, grade: 'Good', wordCount: 1, dimensions: [], issues: [] },
+        },
       },
       '/api/compare': { body: { original: 'A', improved: 'B' } },
       '/api/judge': {
         body: {
           winner: 'original',
           scores: { original: 100, improved: 93 },
-          ratings: { original: { relevance: 10, specificity: 10, structure: 10, usefulness: 10 }, improved: { relevance: 10, specificity: 9, structure: 9, usefulness: 9 } },
+          ratings: {
+            original: { relevance: 10, specificity: 10, structure: 10, usefulness: 10 },
+            improved: { relevance: 10, specificity: 9, structure: 9, usefulness: 9 },
+          },
           reason: 'The original answer includes a concrete example.',
         },
       },
@@ -322,7 +330,12 @@ describe('App', () => {
   it('keeps the answers when the judge reply is malformed', async () => {
     mockRoutes({
       '/api/improve': {
-        body: { improvedPrompt: 'Better', rationale: ['r'], source: 'gemini', analysis: { overall: 70, grade: 'Good', wordCount: 1, dimensions: [], issues: [] } },
+        body: {
+          improvedPrompt: 'Better',
+          rationale: ['r'],
+          source: 'gemini',
+          analysis: { overall: 70, grade: 'Good', wordCount: 1, dimensions: [], issues: [] },
+        },
       },
       '/api/compare': { body: { original: 'A', improved: 'B' } },
       '/api/judge': { body: { status: 'ok' } },
@@ -339,7 +352,12 @@ describe('App', () => {
   it('explains when the test drive is unavailable', async () => {
     mockRoutes({
       '/api/improve': {
-        body: { improvedPrompt: 'Better', rationale: ['r'], source: 'rules', analysis: { overall: 50, grade: 'Fair', wordCount: 1, dimensions: [], issues: [] } },
+        body: {
+          improvedPrompt: 'Better',
+          rationale: ['r'],
+          source: 'rules',
+          analysis: { overall: 50, grade: 'Fair', wordCount: 1, dimensions: [], issues: [] },
+        },
       },
       '/api/compare': { ok: false, status: 503, body: { error: 'Test drive needs a Gemini API key on the server.' } },
     });
@@ -354,7 +372,12 @@ describe('App', () => {
   it('sends the chosen target AI with the prompt', async () => {
     const fetchMock = mockRoutes({
       '/api/improve': {
-        body: { improvedPrompt: 'A misty forest at dawn', rationale: ['r'], source: 'gemini', analysis: { overall: 60, grade: 'Fair', wordCount: 5, dimensions: [], issues: [] } },
+        body: {
+          improvedPrompt: 'A misty forest at dawn',
+          rationale: ['r'],
+          source: 'gemini',
+          analysis: { overall: 60, grade: 'Fair', wordCount: 5, dimensions: [], issues: [] },
+        },
       },
     });
     const user = userEvent.setup();

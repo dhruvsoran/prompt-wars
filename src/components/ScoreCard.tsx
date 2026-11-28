@@ -14,8 +14,8 @@ export function ScoreCard({ analysis, headingId, title }: ScoreCardProps) {
     <section className="panel" aria-labelledby={headingId}>
       <h2 id={headingId}>{title}</h2>
       <p className="panel__summary">
-        <strong className="panel__score">{analysis.overall}/100</strong> {analysis.grade}. {present} of 6 building blocks present, {analysis.wordCount}{' '}
-        words.
+        <strong className="panel__score">{analysis.overall}/100</strong> {analysis.grade}. {present} of 6 building blocks present,{' '}
+        {analysis.wordCount} words.
       </p>
 
       <div className="score-visual">

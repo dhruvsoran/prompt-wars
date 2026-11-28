@@ -30,7 +30,11 @@ export const geminiImprovementSchema = z.object({
 export const compareRequestSchema = z.object({
   language: languageSchema,
   original: promptRequestSchema.shape.prompt,
-  improved: z.string({ error: 'improved is required and must be text' }).trim().min(1, 'improved must not be empty').max(8000, 'improved must be at most 8000 characters'),
+  improved: z
+    .string({ error: 'improved is required and must be text' })
+    .trim()
+    .min(1, 'improved must not be empty')
+    .max(8000, 'improved must be at most 8000 characters'),
 });
 
 /** Spoken audio for POST /api/transcribe (base64, about one minute max). */

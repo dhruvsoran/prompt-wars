@@ -15,7 +15,9 @@ export function WhyPromptForge() {
   return (
     <section className="why" aria-labelledby="why-heading" data-reveal>
       <h2 id="why-heading">Why not just ask a chatbot to rewrite it?</h2>
-      <p className="muted why__lead">A chatbot gives you one rewrite and asks you to trust it. PromptForge measures, verifies and proves the improvement.</p>
+      <p className="muted why__lead">
+        A chatbot gives you one rewrite and asks you to trust it. PromptForge measures, verifies and proves the improvement.
+      </p>
       <div className="why__scroll" role="region" aria-label="Comparison table (scrollable)" tabIndex={0}>
         <table className="why__table">
           <thead>

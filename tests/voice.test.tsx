@@ -78,7 +78,10 @@ describe('voice input in the app', () => {
         throw new Error('denied');
       }),
     );
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) })),
+    );
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Speak' }));
@@ -122,7 +125,10 @@ describe('voice input in the app', () => {
 
   it('stops automatically after one minute', async () => {
     installMedia();
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ text: 'hi' }) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ text: 'hi' }) })),
+    );
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { result } = renderHook(() => useVoiceInput(vi.fn()));
     await act(async () => {

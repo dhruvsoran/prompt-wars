@@ -12,7 +12,11 @@ export const TARGETS: readonly Target[] = [
   { id: 'general', name: 'Any AI chatbot', guidance: 'The prompt should work well with any modern AI chatbot.' },
   { id: 'chatgpt', name: 'ChatGPT', guidance: 'Tune it for ChatGPT: clear role, task, numbered requirements and an explicit output format.' },
   { id: 'gemini', name: 'Google Gemini', guidance: 'Tune it for Google Gemini: direct instructions, clear context and an explicit response format.' },
-  { id: 'claude', name: 'Claude', guidance: 'Tune it for Claude: give context and the goal, and separate sections with simple XML-style tags such as <context> and <task>.' },
+  {
+    id: 'claude',
+    name: 'Claude',
+    guidance: 'Tune it for Claude: give context and the goal, and separate sections with simple XML-style tags such as <context> and <task>.',
+  },
   {
     id: 'image',
     name: 'Image AI (Midjourney, DALL·E, Imagen)',

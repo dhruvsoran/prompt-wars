@@ -6,7 +6,7 @@ import '@fontsource/plus-jakarta-sans/latin-600';
 import '@fontsource/plus-jakarta-sans/latin-800';
 import '@fontsource/ibm-plex-mono/latin-400';
 import App from './App.js';
-import './styles.css';
+import './styles/index.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element #root not found');

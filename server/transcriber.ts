@@ -49,7 +49,12 @@ export class GeminiTranscriber implements Transcriber {
     if (!this.router) throw new Error('Voice input needs GEMINI_API_KEY on the server.');
     const response = await withTimeout(
       this.router.generate({
-        contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mimeType.split(';')[0] as string, data: audioBase64 } }, { text: transcribeInstruction(language) }] }],
+        contents: [
+          {
+            role: 'user',
+            parts: [{ inlineData: { mimeType: mimeType.split(';')[0] as string, data: audioBase64 } }, { text: transcribeInstruction(language) }],
+          },
+        ],
         config: { temperature: 0 },
       }),
       this.timeoutMs,

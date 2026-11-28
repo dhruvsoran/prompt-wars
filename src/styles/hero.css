@@ -1,0 +1,313 @@
+/* Header, hero and the live preview card. */
+
+/* ---------- header & hero ---------- */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 1.25rem 0;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.logo__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.6rem;
+}
+
+.logo__by {
+  padding: 0.1rem 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--molten);
+  border: 1px solid rgb(31 122 77 / 0.45);
+  border-radius: 999px;
+}
+
+.logo__mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: var(--molten);
+}
+
+.tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--slag);
+  font-size: 0.95rem;
+}
+
+.tagline__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #22a05a;
+  box-shadow: 0 0 8px #22a05a;
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4rem);
+  padding: clamp(2.5rem, 6vw, 4.5rem) 0 3rem;
+  isolation: isolate;
+}
+
+/* A faint blueprint grid with the forge's glow behind the live preview. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: -2rem calc(50% - 50vw) 0;
+  z-index: -1;
+  background:
+    radial-gradient(38rem 26rem at 78% 45%, rgb(63 166 107 / 0.16), transparent 70%),
+    linear-gradient(rgb(31 122 77 / 0.07) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgb(31 122 77 / 0.07) 1px, transparent 1px) 0 0 / 44px 44px;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+.hero__kicker {
+  margin: 0 0 1rem;
+  color: var(--molten);
+  font-weight: 600;
+}
+
+.hero h1 {
+  font-size: clamp(2.75rem, 5.6vw, 4.9rem);
+  max-width: 12ch;
+}
+
+.lead {
+  max-width: 54ch;
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--slag);
+}
+
+/* ---------- hero live preview ---------- */
+
+.demo {
+  margin: 0;
+  background: linear-gradient(180deg, #ffffff, var(--soot-deep));
+  border: 1px solid var(--seam);
+  border-radius: 10px;
+  box-shadow:
+    0 30px 80px -30px rgb(27 42 34 / 0.16),
+    0 0 0 1px rgb(31 122 77 / 0.06);
+  overflow: hidden;
+}
+
+.demo__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--seam);
+  background: rgb(255 255 255 / 0.75);
+}
+
+.demo__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(31 122 77 / 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(31 122 77 / 0);
+  }
+}
+
+.demo__pulse {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--molten);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.demo__toggle {
+  min-height: 32px;
+  padding: 0.2rem 0.7rem;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--slag);
+  background: transparent;
+  border: 1px solid var(--seam);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.demo__toggle:hover {
+  color: var(--ash);
+  border-color: var(--slag);
+}
+
+.demo__body {
+  padding: 1.1rem 1.25rem 1.25rem;
+}
+
+.demo__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+.demo__label {
+  font-size: 0.85rem;
+  color: var(--slag);
+}
+
+.demo-score {
+  min-width: 3ch;
+  text-align: right;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.6rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 500ms ease,
+    text-shadow 500ms ease;
+}
+
+.demo-score--idle {
+  color: var(--seam);
+}
+
+.demo-score--cold {
+  color: var(--steel);
+}
+
+.demo-score--warm {
+  color: var(--ember);
+}
+
+.demo-score--hot {
+  color: var(--molten);
+}
+
+.demo-score--white {
+  color: var(--white-hot);
+  text-shadow: 0 0 18px rgb(31 122 77 / 0.6);
+}
+
+.demo__raw {
+  min-height: 3.2em;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  color: var(--ash);
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.demo__caret {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--molten);
+  animation: blink 900ms steps(1) infinite;
+}
+
+.demo__forge {
+  height: 6px;
+  margin: 1rem 0;
+  border-radius: 3px;
+  background: #ebe6da;
+  overflow: hidden;
+}
+
+.demo__forge span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--steel), var(--ember) 45%, var(--molten) 75%, var(--white-hot));
+  box-shadow: 0 0 14px var(--molten);
+  transition: width 1000ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.demo__forge--forging span,
+.demo__forge--forged span {
+  width: 100%;
+}
+
+.demo__forged {
+  min-height: 9.5rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--white-hot);
+  background: var(--iron);
+  border: 1px solid var(--seam);
+  border-left: 3px solid var(--seam);
+  border-radius: 4px;
+  opacity: 0.25;
+  filter: blur(2px);
+  transition:
+    opacity 600ms ease,
+    filter 600ms ease,
+    border-color 600ms ease;
+}
+
+.demo__forged--on {
+  opacity: 1;
+  filter: none;
+  border-left-color: var(--molten);
+}
+
+.demo__dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--seam);
+  transition:
+    background-color 300ms ease,
+    width 300ms ease;
+}
+
+.demo__dot--on {
+  width: 1.4rem;
+  border-radius: 999px;
+  background: var(--molten);
+}

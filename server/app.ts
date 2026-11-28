@@ -58,6 +58,11 @@ export function createApp({ improver, runner, transcriber, judge, probe, staticD
       referrerPolicy: { policy: 'no-referrer' },
     }),
   );
+  // Only this site may use the microphone (voice input); camera, location and payments are off.
+  app.use((_req, res, next) => {
+    res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(), payment=(), usb=()');
+    next();
+  });
   app.use(compression());
   // Small JSON bodies everywhere, except recorded audio which gets its own larger limit.
   const smallJson = express.json({ limit: '16kb' });

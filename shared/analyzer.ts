@@ -69,7 +69,9 @@ const DIMENSION_RULES: readonly DimensionRule[] = [
     label: 'Context & audience',
     weight: 0.2,
     tip: 'Add background: who is it for, why it matters, what is already known.',
-    patterns: [/\b(context|background|audience|reader|for (a|an|my|our)|because|so that|the goal|purpose|i am|we are|my team|beginner|students?|customers?)\b/i],
+    patterns: [
+      /\b(context|background|audience|reader|for (a|an|my|our)|because|so that|the goal|purpose|i am|we are|my team|beginner|students?|customers?)\b/i,
+    ],
   },
   {
     id: 'constraints',

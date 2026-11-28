@@ -1,0 +1,123 @@
+/* Language picker, target picker and voice input. */
+
+/* ---------- editor tools: language + voice ---------- */
+
+.editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--slag);
+}
+
+.language__select {
+  min-height: 40px;
+  padding: 0.35rem 2rem 0.35rem 0.75rem;
+  font: inherit;
+  color: var(--ash);
+  background: var(--soot)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2356645b' stroke-width='1.6'/%3E%3C/svg%3E")
+    no-repeat right 0.7rem center / 0.7rem;
+  border: 1px solid var(--seam);
+  border-radius: 6px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.language__select:hover {
+  border-color: var(--molten);
+}
+
+.mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.35rem 0.95rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--molten);
+  background: rgb(31 122 77 / 0.08);
+  border: 1px solid rgb(31 122 77 / 0.35);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.mic:hover:not(:disabled) {
+  background: rgb(31 122 77 / 0.15);
+}
+
+.mic__icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: currentColor;
+}
+
+@keyframes recording {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(180 35 24 / 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgb(180 35 24 / 0);
+  }
+}
+
+.mic--recording {
+  color: #fff;
+  background: var(--danger);
+  border-color: var(--danger);
+  animation: recording 1.4s ease-in-out infinite;
+}
+
+.mic--recording:hover:not(:disabled) {
+  background: #8f1c13;
+}
+
+.mic--transcribing {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.gauge-note {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.85rem;
+  color: var(--slag);
+  background: var(--soot);
+  border: 1px dashed var(--seam);
+  border-radius: 4px;
+}
+
+.elapsed {
+  display: inline-block;
+  min-width: 2.5ch;
+  padding: 0 0.4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--molten);
+  background: rgb(31 122 77 / 0.1);
+  border-radius: 999px;
+}
+
+.drive__wait {
+  margin-top: 1rem;
+}

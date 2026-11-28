@@ -20,7 +20,14 @@ describe('buildStages', () => {
   });
 
   it('shows the rewrite running and formats timings', () => {
-    const stages = buildStages({ analysis: analyzePrompt('Explain tides'), improvement: null, isImproving: true, timings: { analyse: 0.2 }, drive: idle, judge: idle });
+    const stages = buildStages({
+      analysis: analyzePrompt('Explain tides'),
+      improvement: null,
+      isImproving: true,
+      timings: { analyse: 0.2 },
+      drive: idle,
+      judge: idle,
+    });
     expect(stages[0]).toMatchObject({ phase: 'done', detail: expect.stringContaining('1 ms') });
     expect(stages[1]).toMatchObject({ phase: 'running' });
   });
@@ -63,7 +70,14 @@ describe('buildStages', () => {
     expect(done[3]?.detail).toBe('2 answers · 5.1 s');
     expect(done[4]?.detail).toBe('Tie · 70 vs 70');
 
-    const failed = buildStages({ analysis: null, improvement: null, isImproving: false, timings: {}, drive: { phase: 'error' }, judge: { phase: 'error' } });
+    const failed = buildStages({
+      analysis: null,
+      improvement: null,
+      isImproving: false,
+      timings: {},
+      drive: { phase: 'error' },
+      judge: { phase: 'error' },
+    });
     expect(failed[3]?.detail).toMatch(/retry/);
     expect(failed[4]?.detail).toBe('Unavailable');
 

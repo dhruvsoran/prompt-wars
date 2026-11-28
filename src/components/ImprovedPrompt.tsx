@@ -53,10 +53,20 @@ export function ImprovedPrompt({ result, originalScore, copied, onCopy, onUse }:
       </div>
       <p className="open-in">
         <span className="muted">Use it now:</span>
-        <a className="open-in__link" href={`https://chatgpt.com/?q=${encodeURIComponent(result.improvedPrompt)}`} target="_blank" rel="noopener noreferrer">
+        <a
+          className="open-in__link"
+          href={`https://chatgpt.com/?q=${encodeURIComponent(result.improvedPrompt)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Open in ChatGPT<span className="visually-hidden"> (opens in a new tab)</span>
         </a>
-        <a className="open-in__link" href={`https://claude.ai/new?q=${encodeURIComponent(result.improvedPrompt)}`} target="_blank" rel="noopener noreferrer">
+        <a
+          className="open-in__link"
+          href={`https://claude.ai/new?q=${encodeURIComponent(result.improvedPrompt)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Open in Claude<span className="visually-hidden"> (opens in a new tab)</span>
         </a>
         <a className="open-in__link" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" onClick={onCopy}>

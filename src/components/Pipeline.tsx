@@ -63,7 +63,14 @@ export function buildStages({ analysis, improvement, isImproving, timings, drive
       title: 'Test drive',
       what: 'Runs both prompts on Gemini',
       phase: drive.phase,
-      detail: drive.phase === 'done' ? `2 answers · ${formatMs(drive.ms)}` : drive.phase === 'running' ? 'Asking Gemini…' : drive.phase === 'error' ? 'Failed, retry below' : 'A/B real answers',
+      detail:
+        drive.phase === 'done'
+          ? `2 answers · ${formatMs(drive.ms)}`
+          : drive.phase === 'running'
+            ? 'Asking Gemini…'
+            : drive.phase === 'error'
+              ? 'Failed, retry below'
+              : 'A/B real answers',
     },
     {
       id: 'judge',

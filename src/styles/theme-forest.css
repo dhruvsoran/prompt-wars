@@ -1,0 +1,126 @@
+/* Deep-forest bands (header, hero, footer) via local dark tokens. */
+
+/* =====================================================================
+   Richer palette: deep-forest header, hero band and footer; warmer page.
+   ===================================================================== */
+
+/* Local dark scheme: components inside simply pick up these tokens. */
+.theme-dark {
+  --iron: #0b2218;
+  --soot: rgb(255 255 255 / 0.07);
+  --soot-deep: rgb(0 0 0 / 0.22);
+  --seam: rgb(255 255 255 / 0.16);
+  --ash: #f4f1ea;
+  --slag: #b5c6ba;
+  --steel: #f08f72;
+  --ember: #f2b34c;
+  --molten: #52d391;
+  --white-hot: #dcf8e8;
+  color: var(--ash);
+}
+
+.site-header.theme-dark {
+  background: rgb(11 34 24 / 0.88);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.hero.theme-dark {
+  margin-bottom: 3rem;
+  padding-bottom: 4rem;
+}
+
+/* Full-width forest band with a faint grid. */
+.hero.theme-dark::before {
+  inset: 0 calc(50% - 50vw);
+  background:
+    radial-gradient(50rem 30rem at 80% 40%, rgb(82 211 145 / 0.16), transparent 70%),
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(160deg, #0f2e20 0%, #0b2218 55%, #08190f 100%);
+  mask-image: none;
+}
+
+.hero.theme-dark::after {
+  background:
+    radial-gradient(closest-side at 35% 40%, rgb(82 211 145 / 0.3), transparent 70%),
+    radial-gradient(closest-side at 70% 65%, rgb(242 179 76 / 0.16), transparent 70%),
+    radial-gradient(closest-side at 55% 20%, rgb(120 170 230 / 0.12), transparent 70%);
+}
+
+.hero.theme-dark .hero__badge {
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: none;
+}
+
+.hero.theme-dark .hero__badge-new {
+  color: #0b2218;
+}
+
+.hero.theme-dark .demo {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04));
+  backdrop-filter: blur(8px);
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.6);
+}
+
+.hero.theme-dark .demo__bar {
+  background: rgb(0 0 0 / 0.18);
+}
+
+.hero.theme-dark .demo__forged,
+.hero.theme-dark .demo__raw {
+  color: var(--ash);
+}
+
+.hero.theme-dark .demo__forged {
+  background: rgb(0 0 0 / 0.25);
+}
+
+.hero.theme-dark .demo-score--white {
+  text-shadow: 0 0 18px rgb(82 211 145 / 0.6);
+}
+
+.site-footer.theme-dark {
+  width: 100%;
+  margin-top: 4rem;
+  padding: 2rem max(1.25rem, calc((100% - 1200px) / 2)) 2.5rem;
+  background: #0b2218;
+  border-top: none;
+}
+
+.site-footer.theme-dark strong {
+  color: var(--molten);
+}
+
+/* White cards stand out on the warmer page. */
+.workbench,
+.xray,
+.drive,
+.stage,
+.why__scroll,
+.technique {
+  background: #ffffff;
+}
+
+.workbench__gauge {
+  background: #f7f3ea;
+}
+
+/* Editor header: label on its own line, tools in a tidy row beneath. */
+.editor-head {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.editor-tools {
+  justify-content: flex-start;
+}
+
+.textarea {
+  background: #faf7f1;
+  border: 1px solid var(--seam);
+}
+
+.voice-tip {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}

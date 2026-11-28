@@ -1,0 +1,254 @@
+/* Five-stage pipeline tracker and blind-judge verdict. */
+
+/* ---------- forge pipeline ---------- */
+
+.pipeline {
+  margin-top: 2.5rem;
+}
+
+.pipeline__head h2 {
+  margin-bottom: 0.25rem;
+}
+
+.pipeline__track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 1rem 1rem 1.1rem;
+  background: var(--soot);
+  border: 1px solid var(--seam);
+  border-radius: 10px;
+  transition:
+    border-color 300ms ease,
+    box-shadow 300ms ease,
+    transform 300ms ease;
+}
+
+/* Connector between stages; fills green once the stage is done. */
+.stage:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 2.05rem;
+  right: -0.8rem;
+  width: 0.85rem;
+  height: 2px;
+  background: var(--seam);
+  transition: background-color 400ms ease;
+}
+
+.stage--done:not(:last-child)::after {
+  background: var(--molten);
+}
+
+.stage__node {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--slag);
+  background: var(--soot-deep);
+  border: 1.5px solid var(--seam);
+  border-radius: 50%;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease;
+}
+
+.stage__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+}
+
+.stage__what {
+  font-size: 0.85rem;
+  color: var(--slag);
+}
+
+.stage__detail {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--slag);
+}
+
+.stage--done {
+  border-color: rgb(31 122 77 / 0.45);
+}
+
+.stage--done .stage__node {
+  color: #fff;
+  background: var(--molten);
+  border-color: var(--molten);
+}
+
+.stage--done .stage__detail {
+  color: var(--molten);
+}
+
+@keyframes stage-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(31 122 77 / 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgb(31 122 77 / 0);
+  }
+}
+
+.stage--running {
+  border-color: var(--molten);
+  transform: translateY(-2px);
+}
+
+.stage--running .stage__node {
+  color: var(--molten);
+  border-color: var(--molten);
+  animation: stage-pulse 1.3s ease-in-out infinite;
+}
+
+.stage--running .stage__detail {
+  color: var(--molten);
+}
+
+.stage--error {
+  border-color: rgb(183 121 31 / 0.6);
+}
+
+.stage--error .stage__node {
+  color: #fff;
+  background: var(--ember);
+  border-color: var(--ember);
+}
+
+/* ---------- judge verdict ---------- */
+
+.verdict {
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.4rem;
+  background: linear-gradient(135deg, rgb(31 122 77 / 0.08), rgb(31 122 77 / 0.02));
+  border: 1px solid rgb(31 122 77 / 0.35);
+  border-radius: 10px;
+}
+
+.verdict--original {
+  background: linear-gradient(135deg, rgb(183 121 31 / 0.1), transparent);
+  border-color: rgb(183 121 31 / 0.4);
+}
+
+.verdict__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.verdict__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.5rem;
+}
+
+.verdict__badge {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  color: #fff;
+  background: var(--molten);
+  border-radius: 50%;
+}
+
+.verdict__scores {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.verdict__score {
+  padding: 0.25rem 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--soot);
+  border: 1px solid var(--seam);
+  border-radius: 999px;
+}
+
+.verdict__score--win {
+  color: #fff;
+  background: var(--molten);
+  border-color: var(--molten);
+}
+
+.verdict--original .verdict__score--win,
+.verdict--original .verdict__badge {
+  background: var(--ember);
+  border-color: var(--ember);
+}
+
+.verdict__advice {
+  margin: 0 0 0.85rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.92rem;
+  background: var(--soot);
+  border-left: 3px solid var(--ember);
+  border-radius: 4px;
+}
+
+.verdict__reason {
+  margin: 0.85rem 0;
+}
+
+.verdict__table {
+  width: 100%;
+  max-width: 520px;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict__table th,
+.verdict__table td {
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--seam);
+}
+
+.verdict__table thead th {
+  font-size: 0.85rem;
+  color: var(--slag);
+}
+
+.verdict__table td:last-child {
+  font-weight: 700;
+  color: var(--molten);
+}
+
+.verdict__note {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+}

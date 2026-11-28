@@ -51,7 +51,9 @@ describe('verifyImprovement (stage 3: quality gate)', () => {
 
 describe('GeminiJudge (stage 5: blind judge)', () => {
   const reply = (winner: 0 | 1 | 2, a1: number, a2: number) =>
-    vi.fn(async (_request: GeminiRequest) => ({ text: JSON.stringify({ answer1: rating(a1), answer2: rating(a2), winner, reason: 'Answer is clearer.' }) }));
+    vi.fn(async (_request: GeminiRequest) => ({
+      text: JSON.stringify({ answer1: rating(a1), answer2: rating(a2), winner, reason: 'Answer is clearer.' }),
+    }));
 
   it('maps answers back when the improved answer is shown first', async () => {
     const generateContent = reply(1, 9, 4);
@@ -115,7 +117,13 @@ describe('pipeline endpoints', () => {
 
   it('POST /api/improve returns the verification result', async () => {
     const app = createApp({
-      improver: { improve: vi.fn(async () => ({ improvedPrompt: 'You are a coach. Write a plan for beginners as a list.', rationale: ['r'], source: 'gemini' as const })) },
+      improver: {
+        improve: vi.fn(async () => ({
+          improvedPrompt: 'You are a coach. Write a plan for beginners as a list.',
+          rationale: ['r'],
+          source: 'gemini' as const,
+        })),
+      },
     });
     const response = await request(app).post('/api/improve').send({ prompt: 'make plan' });
     expect(response.status).toBe(200);
@@ -136,9 +144,7 @@ describe('pipeline endpoints', () => {
   it('POST /api/judge accepts long Indian-language answers', async () => {
     const judge: Judge = { available: true, judge: vi.fn(async () => ({ winner: 'tie' }) as never) };
     const long = 'उत्तर '.repeat(1500);
-    const response = await request(createApp({ improver, judge }))
-      .post('/api/judge')
-      .send({ task: 'goal', original: long, improved: long });
+    const response = await request(createApp({ improver, judge })).post('/api/judge').send({ task: 'goal', original: long, improved: long });
     expect(response.status).toBe(200);
   });
 
@@ -153,7 +159,9 @@ describe('pipeline endpoints', () => {
         throw new Error('secret');
       }),
     };
-    const failed = await request(createApp({ improver, judge: failing })).post('/api/judge').send({ task: 'g', original: 'a', improved: 'b' });
+    const failed = await request(createApp({ improver, judge: failing }))
+      .post('/api/judge')
+      .send({ task: 'g', original: 'a', improved: 'b' });
     expect(failed.status).toBe(502);
     expect(JSON.stringify(failed.body)).not.toContain('secret');
     warn.mockRestore();
