@@ -11,6 +11,7 @@ import { analyzePrompt } from '../shared/analyzer.js';
 import { PROMPT_PATTERNS } from '../shared/patterns.js';
 import { compareRequestSchema, promptRequestSchema } from '../shared/schemas.js';
 import type { Improver } from './gemini.js';
+import { describeGeminiError } from './models.js';
 import type { AnswerRunner } from './runner.js';
 
 export interface AppOptions {
@@ -108,7 +109,7 @@ export function createApp({ improver, runner, staticDir, rateLimitPerMinute = 30
       res.json({ original, improved });
     } catch (error) {
       console.warn(`Test drive failed: ${(error as Error).message}`);
-      res.status(502).json({ error: 'Gemini could not answer right now. Please try again in a moment.' });
+      res.status(502).json({ error: describeGeminiError(error) });
     }
   });
 

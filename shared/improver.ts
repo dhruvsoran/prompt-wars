@@ -11,6 +11,8 @@ export interface Improvement {
   improvedPrompt: string;
   rationale: string[];
   source: 'gemini' | 'rules';
+  /** Why Gemini was not used, when it was configured but failed. */
+  notice?: string;
 }
 
 const SECTION_TEMPLATES: Record<Exclude<DimensionId, 'task'>, { heading: string; body: string; why: string }> = {

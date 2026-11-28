@@ -9,6 +9,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { geminiImprovementSchema } from '../shared/schemas.js';
 import { improvePromptWithRules, type Improvement } from '../shared/improver.js';
+import { describeGeminiError, ModelRouter, modelsFromEnv } from './models.js';
 import { LruCache, withTimeout } from './utils.js';
 
 export interface Improver {
@@ -39,37 +40,39 @@ export const SYSTEM_INSTRUCTION = [
   'Return JSON only: {"improvedPrompt": string, "rationale": string[]} with 2-5 short rationale items.',
 ].join(' ');
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
-const DEFAULT_TIMEOUT_MS = 15_000;
+const DEFAULT_TIMEOUT_MS = 20_000;
 const CACHE_LIMIT = 100;
 
 
 export class GeminiImprover implements Improver {
   private readonly cache = new LruCache<Improvement>(CACHE_LIMIT);
+  private readonly router: ModelRouter | null;
 
   constructor(
-    private readonly client: GenerateContentClient | null,
-    private readonly model: string = DEFAULT_MODEL,
+    client: GenerateContentClient | null,
+    models: string | readonly string[] = modelsFromEnv({}),
     private readonly timeoutMs: number = DEFAULT_TIMEOUT_MS,
     private readonly logger: Pick<Console, 'warn'> = console,
-  ) {}
+  ) {
+    this.router = client ? new ModelRouter(client, models) : null;
+  }
 
   async improve(prompt: string): Promise<Improvement> {
     const cached = this.cache.get(prompt);
     if (cached) return cached;
 
     const result = await this.generate(prompt);
-    this.cache.set(prompt, result);
+    // Only cache real Gemini answers, so a temporary outage is not remembered.
+    if (result.source === 'gemini') this.cache.set(prompt, result);
     return result;
   }
 
   private async generate(prompt: string): Promise<Improvement> {
-    if (!this.client) return improvePromptWithRules(prompt);
+    if (!this.router) return improvePromptWithRules(prompt);
 
     try {
       const response = await withTimeout(
-        this.client.generateContent({
-          model: this.model,
+        this.router.generate({
           contents: `Prompt to improve:\n"""\n${prompt}\n"""`,
           config: { systemInstruction: SYSTEM_INSTRUCTION, responseMimeType: 'application/json', temperature: 0.4 },
         }),
@@ -79,7 +82,7 @@ export class GeminiImprover implements Improver {
       return { ...parsed, source: 'gemini' };
     } catch (error) {
       this.logger.warn(`Gemini unavailable, using rule-based fallback: ${(error as Error).message}`);
-      return improvePromptWithRules(prompt);
+      return { ...improvePromptWithRules(prompt), notice: describeGeminiError(error) };
     }
   }
 }
@@ -90,11 +93,7 @@ export function createClientFromEnv(env: NodeJS.ProcessEnv = process.env): Gener
   return apiKey ? new GoogleGenAI({ apiKey }).models : null;
 }
 
-export function modelFromEnv(env: NodeJS.ProcessEnv = process.env): string {
-  return env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
-}
-
 /** Builds the improver from environment variables. */
 export function createImproverFromEnv(env: NodeJS.ProcessEnv = process.env): GeminiImprover {
-  return new GeminiImprover(createClientFromEnv(env), modelFromEnv(env));
+  return new GeminiImprover(createClientFromEnv(env), modelsFromEnv(env));
 }

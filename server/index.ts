@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
-import { createClientFromEnv, GeminiImprover, modelFromEnv } from './gemini.js';
+import { createClientFromEnv, GeminiImprover } from './gemini.js';
+import { modelsFromEnv } from './models.js';
 import { GeminiAnswerRunner } from './runner.js';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
@@ -10,10 +11,10 @@ const staticDir = path.resolve(currentDir, '../../dist');
 const port = Number(process.env.PORT) || 8080;
 
 const client = createClientFromEnv();
-const model = modelFromEnv();
+const models = modelsFromEnv();
 const app = createApp({
-  improver: new GeminiImprover(client, model),
-  runner: new GeminiAnswerRunner(client, model),
+  improver: new GeminiImprover(client, models),
+  runner: new GeminiAnswerRunner(client, models),
   staticDir: process.env.NODE_ENV === 'production' ? staticDir : undefined,
 });
 

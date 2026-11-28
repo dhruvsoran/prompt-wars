@@ -4,7 +4,7 @@ PromptForge helps people **understand prompts, use AI tools effectively and get 
 LIVE : https://prompt-wars-s0bq.onrender.com/
 1. **Scores it (0–100)** on the six building blocks of effective prompting: role, task, context, constraints, output format and examples.
 2. **Explains what is missing**, with prioritised, plain-English fixes.
-3. **Rewrites it with Google Gemini** (`gemini-2.5-flash`) into a stronger, structured prompt, then re-scores it so you can see the improvement.
+3. **Rewrites it with Google Gemini** (`gemini-3.5-flash`, with automatic fallback to other current Flash models) into a stronger, structured prompt, then re-scores it so you can see the improvement.
 4. **Test drive:** sends the original and the improved prompt to Gemini and shows both answers **side by side**, proving the better prompt gives a better answer.
 5. **Prompt X-ray:** highlights, live, the exact words that count as role, task, context, constraints, format, examples or vague wording.
 6. **Radar chart** of the six building blocks, plus a live "heat" gauge that rises from cold steel to white-hot as you type.
@@ -70,7 +70,7 @@ Browser (React + TypeScript)
 
 | Area | What was done |
 |---|---|
-| **Testing** | 105 tests with Vitest: unit (analyser, improver, patterns), service (Gemini success, malformed JSON, wrong schema, errors, timeout, caching, LRU eviction), API integration with supertest (validation, 400/404/413/429/500, security headers, static hosting) and UI tests with Testing Library plus **axe-core accessibility audits**. About 99% line coverage. Run `npm test` or `npm run test:coverage`. |
+| **Testing** | 125 tests with Vitest: unit (analyser, improver, patterns), service (Gemini success, malformed JSON, wrong schema, errors, timeout, caching, LRU eviction), API integration with supertest (validation, 400/404/413/429/500, security headers, static hosting) and UI tests with Testing Library plus **axe-core accessibility audits**. About 99% line coverage. Run `npm test` or `npm run test:coverage`. |
 | **Security** | Server-only API key, zod validation, 16 KB body limit, prompt-injection-resistant Gemini call, schema-validated model output, strict CSP and helmet headers, rate limiting, no data storage, generic error messages, non-root Docker image, `npm audit` reports 0 vulnerabilities. See [SECURITY.md](SECURITY.md). |
 | **Efficiency** | Analysis runs instantly in the browser. Gemini responses are LRU-cached. The JS bundle is about 50 KB gzipped, with gzip compression and immutable caching for hashed assets. There are only 8 runtime dependencies, and Gemini calls have a 15-second timeout. |
 | **Accessibility** | WCAG 2.1 AA: skip link, semantic landmarks, one `h1` and a logical heading order, labelled form controls with `aria-describedby`, `role="alert"` errors, an `aria-live` status region, visible focus rings, 44 px touch targets, AA colour contrast in light and dark mode, `prefers-reduced-motion` support, keyboard-scrollable output and state that never relies on colour alone. Enforced by `eslint-plugin-jsx-a11y` (strict) and axe-core tests. |

@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../server/app';
 import type { GenerateContentClient, Improver } from '../server/gemini';
-import { GeminiAnswerRunner, RunnerUnavailableError, type AnswerRunner } from '../server/runner';
+import { ANSWER_INSTRUCTION, GeminiAnswerRunner, RunnerUnavailableError, type AnswerRunner } from '../server/runner';
 import { LruCache, withTimeout } from '../server/utils';
 
 const improver: Improver = { improve: vi.fn() };
@@ -32,6 +32,17 @@ describe('POST /api/compare', () => {
       const response = await request(createApp({ improver, runner })).post('/api/compare').send({ original: 'a b', improved: 'c d' });
       expect(response.status).toBe(503);
     }
+  });
+
+  it('explains rate limits clearly', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const runner = runnerReturning(async () => {
+      throw Object.assign(new Error('RESOURCE_EXHAUSTED'), { status: 429 });
+    });
+    const response = await request(createApp({ improver, runner })).post('/api/compare').send({ original: 'a', improved: 'b' });
+    expect(response.status).toBe(502);
+    expect(response.body.error).toMatch(/rate limit/);
+    warn.mockRestore();
   });
 
   it('returns 502 without internals when Gemini fails', async () => {
@@ -69,14 +80,15 @@ describe('GeminiAnswerRunner', () => {
     await expect(runner.run('hi')).rejects.toBeInstanceOf(RunnerUnavailableError);
   });
 
-  it('sends the prompt as-is with a capped, thinking-free budget', async () => {
+  it('sends the prompt as-is with the same concise-answer instruction', async () => {
     const fake = client('An answer');
     const runner = new GeminiAnswerRunner(fake, 'gemini-test');
     expect(await runner.run('Explain tides')).toBe('An answer');
     const call = fake.generateContent.mock.calls[0]?.[0];
+    expect(call.model).toBe('gemini-test');
     expect(call.contents).toBe('Explain tides');
-    expect(call.config.maxOutputTokens).toBeGreaterThan(0);
-    expect(call.config.thinkingConfig).toEqual({ thinkingBudget: 0 });
+    expect(call.config.systemInstruction).toBe(ANSWER_INSTRUCTION);
+    expect(call.config.thinkingConfig).toBeUndefined();
   });
 
   it('caches answers for identical prompts', async () => {

@@ -33,6 +33,7 @@ export function ImprovedPrompt({ result, originalScore, copied, onCopy, onUse }:
           {gain > 0 ? ` (+${gain})` : ''}
         </strong>
       </p>
+      {result.notice && <p className="notice">{result.notice} Showing the built-in rewrite instead.</p>}
 
       <div className="compare" role="group" aria-label={`Score before ${originalScore}, after ${newScore}`}>
         <HeatBar label="Before" score={originalScore} variant="before" />

@@ -933,6 +933,16 @@ kbd {
   color: var(--molten);
 }
 
+.notice {
+  margin: -0.5rem 0 1.25rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  color: var(--ash);
+  background: rgb(240 106 31 / 0.12);
+  border-left: 3px solid var(--ember);
+  border-radius: 3px;
+}
+
 /* ---------- signal colours (X-ray, legend) ---------- */
 
 .mark--role,

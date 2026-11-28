@@ -75,6 +75,21 @@ describe('App', () => {
     expect(screen.getByLabelText('Your prompt')).toHaveValue('You are a teacher. Explain climate change to students in 5 bullet points.');
   });
 
+  it('tells the user when Gemini was unavailable', async () => {
+    mockFetchOnce({
+      improvedPrompt: 'Better prompt',
+      rationale: ['Reason'],
+      source: 'rules',
+      notice: 'Gemini rate limit reached. Wait about a minute and try again.',
+      analysis: { overall: 50, grade: 'Fair', wordCount: 2, dimensions: [], issues: [] },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'Explain tides');
+    await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
+    expect(await screen.findByText(/Gemini rate limit reached/)).toBeInTheDocument();
+  });
+
   it('copies the improved prompt to the clipboard', async () => {
     mockFetchOnce({
       improvedPrompt: 'Better prompt',
