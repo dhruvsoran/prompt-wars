@@ -121,6 +121,71 @@ describe('App', () => {
     expect(legend).toHaveTextContent('Examples missing');
   });
 
+  it('improves the prompt with Ctrl+Enter and shows a forging state while waiting', async () => {
+    let resolveFetch: (value: unknown) => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveFetch = resolve;
+          }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'Explain tides');
+    await user.keyboard('{Control>}{Enter}{/Control}');
+
+    expect(await screen.findByRole('heading', { name: 'Forging your prompt' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Improving…' })).toBeDisabled();
+
+    resolveFetch({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        improvedPrompt: 'You are an oceanographer. Explain tides to a 10-year-old in 3 bullet points.',
+        rationale: ['Added a role.'],
+        source: 'gemini',
+        analysis: { overall: 88, grade: 'Excellent', wordCount: 13, dimensions: [], issues: [] },
+      }),
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Improved prompt' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Forging your prompt' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /Score before \d+, after 88/ })).toBeInTheDocument();
+  });
+
+  it('confirms the copy on the button itself', async () => {
+    mockFetchOnce({
+      improvedPrompt: 'Better prompt',
+      rationale: ['Reason'],
+      source: 'rules',
+      analysis: { overall: 50, grade: 'Fair', wordCount: 2, dimensions: [], issues: [] },
+    });
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'Explain tides');
+    await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
+    await user.click(await screen.findByRole('button', { name: 'Copy prompt' }));
+    expect(await screen.findByRole('button', { name: 'Copied ✓' })).toBeInTheDocument();
+  });
+
+  it('throws sparks only when the prompt is white-hot', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    const editor = screen.getByLabelText('Your prompt');
+    await user.type(editor, 'Write a poem');
+    expect(container.querySelector('.sparks')).toBeNull();
+    await user.clear(editor);
+    await user.type(
+      editor,
+      'You are an experienced science teacher. Write a summary of climate change for my class of students, so that they can prepare. Keep it under 150 words and avoid jargon. Format the answer as a numbered list. For example: 1. Burning fossil fuels.',
+    );
+    await waitFor(() => expect(container.querySelector('.sparks')).not.toBeNull());
+  });
+
   it('applies a prompt pattern from the library', async () => {
     const user = userEvent.setup();
     render(<App />);

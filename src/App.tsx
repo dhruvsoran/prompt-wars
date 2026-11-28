@@ -1,11 +1,12 @@
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { analyzePrompt, MAX_PROMPT_LENGTH, type AnalysisResult } from '../shared/analyzer.js';
-import { applyPattern } from '../shared/patterns.js';
-import { ApiError, requestImprovement, type ImproveResponse } from './api.js';
+import { useEffect, useId, useRef } from 'react';
+import { analyzePrompt, MAX_PROMPT_LENGTH } from '../shared/analyzer.js';
+import { ForgingPanel } from './components/ForgingPanel.js';
 import { HeatGauge } from './components/HeatGauge.js';
 import { ImprovedPrompt } from './components/ImprovedPrompt.js';
 import { PatternLibrary } from './components/PatternLibrary.js';
 import { ScoreCard } from './components/ScoreCard.js';
+import { prefersReducedMotion } from './hooks/useCountUp.js';
+import { usePromptForge } from './hooks/usePromptForge.js';
 
 const SAMPLE_PROMPTS = [
   { label: 'Climate change lesson', prompt: 'Write something about climate change for my class.' },
@@ -13,100 +14,27 @@ const SAMPLE_PROMPTS = [
   { label: 'Explain recursion', prompt: 'Explain recursion.' },
 ] as const;
 
+const STEPS = [
+  { title: 'Write', text: 'Paste a rough prompt or pick an example.' },
+  { title: 'Score', text: 'Watch the heat rise as building blocks appear.' },
+  { title: 'Forge', text: 'Gemini rewrites it and shows the score jump.' },
+] as const;
+
 /** Shown before anything is typed so every building block is visible, unlit. */
 const EMPTY_DIMENSIONS = analyzePrompt('').dimensions;
 
 export default function App() {
-  const [prompt, setPrompt] = useState('');
-  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
-  const [improvement, setImprovement] = useState<ImproveResponse | null>(null);
-  const [isImproving, setIsImproving] = useState(false);
-  const [error, setError] = useState('');
-  const [status, setStatus] = useState('');
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const ids = { prompt: useId(), hint: useId(), count: useId() };
+  const forge = usePromptForge();
+  const ids = { prompt: useId(), hint: useId(), count: useId(), shortcut: useId() };
+  const resultsRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // Bring the finished rewrite into view so the before → after jump is seen.
+  useEffect(() => {
+    if (!forge.improvement) return;
+    resultsRef.current?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  }, [forge.improvement]);
 
-  const trimmed = prompt.trim();
-  const deferredPrompt = useDeferredValue(trimmed);
-  const liveAnalysis = useMemo(() => (deferredPrompt ? analyzePrompt(deferredPrompt) : null), [deferredPrompt]);
-
-  const handleAnalyze = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      if (!trimmed) {
-        setError('Type or paste a prompt first.');
-        textareaRef.current?.focus();
-        return;
-      }
-      setError('');
-      const result = analyzePrompt(trimmed);
-      setAnalysis(result);
-      setImprovement(null);
-      setStatus(`Analysis complete. Score ${result.overall} out of 100, rated ${result.grade}.`);
-    },
-    [trimmed],
-  );
-
-  const handleImprove = useCallback(async () => {
-    if (!trimmed) {
-      setError('Type or paste a prompt first.');
-      textareaRef.current?.focus();
-      return;
-    }
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    setError('');
-    setIsImproving(true);
-    setStatus('Improving your prompt…');
-    setAnalysis(analyzePrompt(trimmed));
-    try {
-      const result = await requestImprovement(trimmed, controller.signal);
-      setImprovement(result);
-      setStatus(`Improved prompt ready. New score ${result.analysis.overall} out of 100.`);
-    } catch (caught) {
-      if (controller.signal.aborted) return;
-      setError(caught instanceof ApiError ? caught.message : 'Something went wrong. Please try again.');
-      setStatus('');
-    } finally {
-      if (abortRef.current === controller) setIsImproving(false);
-    }
-  }, [trimmed]);
-
-  const handleApplyPattern = useCallback(
-    (patternId: string) => {
-      const next = applyPattern(patternId, prompt);
-      setPrompt(next);
-      setAnalysis(analyzePrompt(next));
-      setImprovement(null);
-      setStatus('Pattern applied. Your prompt was updated and re-scored.');
-      textareaRef.current?.focus();
-    },
-    [prompt],
-  );
-
-  const handleCopy = useCallback(async () => {
-    if (!improvement) return;
-    try {
-      await navigator.clipboard.writeText(improvement.improvedPrompt);
-      setStatus('Improved prompt copied to clipboard.');
-    } catch {
-      setStatus('Copy failed. Select the text and copy it manually.');
-    }
-  }, [improvement]);
-
-  const handleUseImproved = useCallback(() => {
-    if (!improvement) return;
-    setPrompt(improvement.improvedPrompt);
-    setAnalysis(improvement.analysis);
-    setImprovement(null);
-    setStatus('Improved prompt moved into the editor.');
-    textareaRef.current?.focus();
-  }, [improvement]);
+  const showResults = Boolean(forge.analysis || forge.isImproving);
 
   return (
     <>
@@ -125,14 +53,22 @@ export default function App() {
 
       <main id="main" tabIndex={-1}>
         <div className="hero">
-          <h1>Raw prompts in. Forged prompts out.</h1>
+          <h1 className="hero__title">Raw prompts in. Forged prompts out.</h1>
           <p className="lead">
             Paste a prompt and watch it heat up as you add a role, a clear task, context, constraints, an output format and an example. Then let Gemini
             hammer it into shape.
           </p>
+          <ol className="steps" aria-label="How it works">
+            {STEPS.map((step) => (
+              <li key={step.title} className="step">
+                <span className="step__title">{step.title}</span>
+                <span className="step__text">{step.text}</span>
+              </li>
+            ))}
+          </ol>
         </div>
 
-        <form className="workbench" onSubmit={handleAnalyze} noValidate aria-busy={isImproving}>
+        <form className="workbench" onSubmit={forge.analyze} noValidate aria-busy={forge.isImproving}>
           <div className="workbench__editor">
             <label htmlFor={ids.prompt} className="label">
               Your prompt
@@ -140,47 +76,55 @@ export default function App() {
             <div id={ids.hint} className="samples">
               <span className="muted">Try an example:</span>
               {SAMPLE_PROMPTS.map((sample) => (
-                <button key={sample.label} type="button" className="chip" onClick={() => setPrompt(sample.prompt)}>
+                <button key={sample.label} type="button" className="chip" onClick={() => forge.setPrompt(sample.prompt)}>
                   {sample.label}
                 </button>
               ))}
             </div>
             <textarea
               id={ids.prompt}
-              ref={textareaRef}
+              ref={forge.textareaRef}
               className="textarea"
-              value={prompt}
-              onChange={(event) => setPrompt(event.target.value)}
+              value={forge.prompt}
+              onChange={(event) => forge.setPrompt(event.target.value)}
+              onKeyDown={forge.handleEditorKeyDown}
               maxLength={MAX_PROMPT_LENGTH}
               rows={9}
               placeholder="e.g. Write a product description for my handmade candles"
-              aria-describedby={`${ids.hint} ${ids.count}`}
-              aria-invalid={error ? true : undefined}
+              aria-describedby={`${ids.hint} ${ids.count} ${ids.shortcut}`}
+              aria-invalid={forge.error ? true : undefined}
+              aria-keyshortcuts="Control+Enter"
               spellCheck
             />
-            <p id={ids.count} className="muted count">
-              {prompt.length} / {MAX_PROMPT_LENGTH} characters
-            </p>
-            {error && (
+            <div className="editor-meta">
+              <p id={ids.shortcut} className="muted shortcut">
+                <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to improve with AI
+              </p>
+              <p id={ids.count} className="muted count">
+                {forge.prompt.length} / {MAX_PROMPT_LENGTH} characters
+              </p>
+            </div>
+            {forge.error && (
               <p className="error" role="alert">
-                {error}
+                {forge.error}
               </p>
             )}
             <div className="actions">
               <button type="submit" className="button button--ghost">
                 Analyse prompt
               </button>
-              <button type="button" className="button button--molten" onClick={handleImprove} disabled={isImproving}>
-                {isImproving ? 'Improving…' : 'Improve with AI'}
+              <button type="button" className="button button--molten" onClick={forge.improve} disabled={forge.isImproving}>
+                {forge.isImproving && <span className="spinner" aria-hidden="true" />}
+                {forge.isImproving ? 'Improving…' : 'Improve with AI'}
               </button>
             </div>
           </div>
 
           <div className="workbench__gauge">
             <h2 className="gauge-title">Prompt heat</h2>
-            <HeatGauge score={liveAnalysis?.overall ?? null} grade={liveAnalysis?.grade ?? null} />
+            <HeatGauge score={forge.liveAnalysis?.overall ?? null} grade={forge.liveAnalysis?.grade ?? null} />
             <ul className="gauge-legend" aria-label="Building blocks detected while you type">
-              {(liveAnalysis?.dimensions ?? EMPTY_DIMENSIONS).map((dimension) => (
+              {(forge.liveAnalysis?.dimensions ?? EMPTY_DIMENSIONS).map((dimension) => (
                 <li key={dimension.id} className={dimension.passed ? 'spark spark--on' : 'spark'}>
                   {dimension.label}
                   <span className="visually-hidden">{dimension.passed ? ' present' : ' missing'}</span>
@@ -191,19 +135,26 @@ export default function App() {
         </form>
 
         <p className="visually-hidden" role="status" aria-live="polite">
-          {status}
+          {forge.status}
         </p>
 
-        {(analysis || improvement) && (
-          <div className="results">
-            {analysis && <ScoreCard analysis={analysis} headingId="score-heading" title="Prompt score" />}
-            {improvement && analysis && (
-              <ImprovedPrompt result={improvement} originalScore={analysis.overall} onCopy={handleCopy} onUse={handleUseImproved} />
+        {showResults && (
+          <div className="results" ref={resultsRef}>
+            {forge.analysis && <ScoreCard analysis={forge.analysis} headingId="score-heading" title="Prompt score" />}
+            {forge.isImproving && <ForgingPanel />}
+            {forge.improvement && forge.analysis && (
+              <ImprovedPrompt
+                result={forge.improvement}
+                originalScore={forge.analysis.overall}
+                copied={forge.copied}
+                onCopy={forge.copyImproved}
+                onUse={forge.editImproved}
+              />
             )}
           </div>
         )}
 
-        <PatternLibrary onApply={handleApplyPattern} />
+        <PatternLibrary onApply={forge.applyTechnique} />
       </main>
 
       <footer className="site-footer">

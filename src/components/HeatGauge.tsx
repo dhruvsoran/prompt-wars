@@ -1,4 +1,5 @@
 import type { Grade } from '../../shared/analyzer.js';
+import { useCountUp } from '../hooks/useCountUp.js';
 
 interface HeatGaugeProps {
   score: number | null;
@@ -19,18 +20,22 @@ const HEAT_CLASS: Record<Grade, string> = {
   Excellent: 'heat--white',
 };
 
+const SPARK_COUNT = 8;
+
 /**
  * The signature element: a metal ingot that heats from cold steel to
- * white-hot as the prompt score rises. Updates live while typing.
+ * white-hot as the prompt score rises. Updates live while typing, and
+ * throws sparks once the prompt reaches "Excellent".
  */
 export function HeatGauge({ score, grade }: HeatGaugeProps) {
   const value = score ?? 0;
+  const displayed = useCountUp(value);
   const heatClass = grade ? HEAT_CLASS[grade] : 'heat--idle';
 
   return (
     <div className={`heat ${heatClass}`}>
       <p className="heat__reading" aria-hidden="true">
-        <span className="heat__number">{score ?? '--'}</span>
+        <span className="heat__number">{score === null ? '--' : displayed}</span>
         <span className="heat__label">{grade ? HEAT_LABEL[grade] : 'Waiting for a prompt'}</span>
       </p>
       <meter
@@ -43,8 +48,17 @@ export function HeatGauge({ score, grade }: HeatGaugeProps) {
         value={value}
         aria-label={score === null ? 'Live prompt score: no prompt yet' : `Live prompt score ${score} out of 100, ${grade}`}
       />
-      <div className="ingot" aria-hidden="true">
-        <div className="ingot__fill" style={{ width: `${value}%` }} />
+      <div className="ingot-wrap" aria-hidden="true">
+        <div className="ingot">
+          <div className="ingot__fill" style={{ width: `${value}%` }} />
+        </div>
+        {grade === 'Excellent' && (
+          <div className="sparks">
+            {Array.from({ length: SPARK_COUNT }, (_, index) => (
+              <span key={index} className={`sparks__particle sparks__particle--${index + 1}`} />
+            ))}
+          </div>
+        )}
       </div>
       <p className="heat__scale" aria-hidden="true">
         <span>Raw</span>

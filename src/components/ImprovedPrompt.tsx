@@ -3,28 +3,48 @@ import type { ImproveResponse } from '../api.js';
 interface ImprovedPromptProps {
   result: ImproveResponse;
   originalScore: number;
+  copied: boolean;
   onCopy: () => void;
   onUse: () => void;
 }
 
-export function ImprovedPrompt({ result, originalScore, onCopy, onUse }: ImprovedPromptProps) {
-  const gain = result.analysis.overall - originalScore;
+function HeatBar({ label, score, variant }: { label: string; score: number; variant: 'before' | 'after' }) {
   return (
-    <section className="panel panel--forged" aria-labelledby="improved-heading">
+    <div className={`compare__row compare__row--${variant}`}>
+      <span className="compare__label">{label}</span>
+      <span className="compare__track" aria-hidden="true">
+        <span className="compare__fill" style={{ width: `${score}%` }} />
+      </span>
+      <span className="compare__score">{score}</span>
+    </div>
+  );
+}
+
+export function ImprovedPrompt({ result, originalScore, copied, onCopy, onUse }: ImprovedPromptProps) {
+  const newScore = result.analysis.overall;
+  const gain = newScore - originalScore;
+  return (
+    <section className="panel panel--forged reveal" aria-labelledby="improved-heading">
       <h2 id="improved-heading">Improved prompt</h2>
       <p className="panel__summary">
         Rewritten by {result.source === 'gemini' ? 'Google Gemini' : 'the built-in rule engine'}.{' '}
         <strong className="gain">
-          {originalScore} → {result.analysis.overall}
+          {originalScore} → {newScore}
           {gain > 0 ? ` (+${gain})` : ''}
         </strong>
       </p>
+
+      <div className="compare" role="group" aria-label={`Score before ${originalScore}, after ${newScore}`}>
+        <HeatBar label="Before" score={originalScore} variant="before" />
+        <HeatBar label="After" score={newScore} variant="after" />
+      </div>
+
       <pre className="forged" role="region" tabIndex={0} aria-label="Improved prompt text (scrollable)">
         {result.improvedPrompt}
       </pre>
       <div className="actions">
-        <button type="button" className="button button--molten" onClick={onCopy}>
-          Copy prompt
+        <button type="button" className={copied ? 'button button--molten button--done' : 'button button--molten'} onClick={onCopy}>
+          {copied ? 'Copied ✓' : 'Copy prompt'}
         </button>
         <button type="button" className="button button--ghost" onClick={onUse}>
           Edit this version
