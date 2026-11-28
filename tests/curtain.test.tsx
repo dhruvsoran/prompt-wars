@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WELCOME_KEY, WelcomeCurtain } from '../src/components/WelcomeCurtain';
+import { WelcomeCurtain } from '../src/components/WelcomeCurtain';
 import { useScrollReveal } from '../src/hooks/useScrollReveal';
 import { renderHook } from '@testing-library/react';
 
@@ -16,13 +16,12 @@ afterEach(() => {
 });
 
 describe('WelcomeCurtain', () => {
-  it('shows the brand once, opens, then removes itself', () => {
+  it('shows the brand, opens, then removes itself', () => {
     vi.useFakeTimers();
     render(<WelcomeCurtain />);
     const curtain = screen.getByTestId('welcome-curtain');
     expect(curtain).toHaveAttribute('aria-hidden', 'true');
     expect(curtain).toHaveTextContent('PromptForgeby Prithv-E');
-    expect(window.localStorage.getItem(WELCOME_KEY)).toBe('1');
 
     act(() => {
       vi.advanceTimersByTime(1400);
@@ -34,10 +33,15 @@ describe('WelcomeCurtain', () => {
     expect(screen.queryByTestId('welcome-curtain')).not.toBeInTheDocument();
   });
 
-  it('does not show again on the next visit', () => {
-    window.localStorage.setItem(WELCOME_KEY, '1');
+  it('shows again on every page load', () => {
+    vi.useFakeTimers();
+    const first = render(<WelcomeCurtain />);
+    act(() => {
+      vi.advanceTimersByTime(2500);
+    });
+    first.unmount();
     render(<WelcomeCurtain />);
-    expect(screen.queryByTestId('welcome-curtain')).not.toBeInTheDocument();
+    expect(screen.getByTestId('welcome-curtain')).toBeInTheDocument();
   });
 
   it('is quick under reduced motion', () => {
@@ -48,22 +52,6 @@ describe('WelcomeCurtain', () => {
       vi.advanceTimersByTime(800);
     });
     expect(screen.queryByTestId('welcome-curtain')).not.toBeInTheDocument();
-  });
-
-  it('never breaks the page when storage is blocked', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    expect(() => render(<WelcomeCurtain />)).not.toThrow();
-    expect(screen.queryByTestId('welcome-curtain')).not.toBeInTheDocument();
-  });
-
-  it('still shows when saving the visit fails', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('full');
-    });
-    render(<WelcomeCurtain />);
-    expect(screen.getByTestId('welcome-curtain')).toBeInTheDocument();
   });
 });
 

@@ -1,6 +1,6 @@
-/* One-time welcome curtain. */
+/* Welcome curtain (every page load). */
 
-/* ---------- welcome curtain (one-time) ---------- */
+/* ---------- welcome curtain ---------- */
 
 .curtain {
   position: fixed;

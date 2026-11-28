@@ -1,38 +1,18 @@
 import { useEffect, useState } from 'react';
 import { prefersReducedMotion } from '../hooks/useCountUp.js';
 
-export const WELCOME_KEY = 'promptforge:welcomed';
 const OPEN_AFTER_MS = 1300;
 const HIDE_AFTER_MS = 2300;
 
-/** Browser storage can throw (private mode, blocked cookies); never let that break the page. */
-function alreadyWelcomed(): boolean {
-  try {
-    return window.localStorage.getItem(WELCOME_KEY) === '1';
-  } catch {
-    return true;
-  }
-}
-
-function rememberWelcome(): void {
-  try {
-    window.localStorage.setItem(WELCOME_KEY, '1');
-  } catch {
-    /* ignore */
-  }
-}
-
 /**
- * One-time curtain with the brand name. It opens by itself after about a
+ * Brand curtain shown on every page load. It opens by itself after about a
  * second, is decorative (hidden from screen readers) and never blocks focus.
  */
 export function WelcomeCurtain() {
-  const [visible, setVisible] = useState(() => !alreadyWelcomed());
+  const [visible, setVisible] = useState(true);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!visible) return;
-    rememberWelcome();
     const quick = prefersReducedMotion();
     const openTimer = setTimeout(() => setOpen(true), quick ? 400 : OPEN_AFTER_MS);
     const hideTimer = setTimeout(() => setVisible(false), quick ? 700 : HIDE_AFTER_MS);
@@ -40,7 +20,7 @@ export function WelcomeCurtain() {
       clearTimeout(openTimer);
       clearTimeout(hideTimer);
     };
-  }, [visible]);
+  }, []);
 
   if (!visible) return null;
 
