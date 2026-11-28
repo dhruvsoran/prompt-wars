@@ -1,7 +1,7 @@
 # ⚒ PromptForge: AI Prompt Coach
 
 PromptForge helps people **understand prompts, use AI tools effectively and get better results from them**. Paste any prompt and PromptForge:
-
+LIVE : https://prompt-wars-s0bq.onrender.com/
 1. **Scores it (0–100)** on the six building blocks of effective prompting: role, task, context, constraints, output format and examples.
 2. **Explains what is missing**, with prioritised, plain-English fixes.
 3. **Rewrites it with Google Gemini** (`gemini-2.5-flash`) into a stronger, structured prompt, then re-scores it so you can see the improvement.
