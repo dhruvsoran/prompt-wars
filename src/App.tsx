@@ -4,7 +4,9 @@ import { ForgingPanel } from './components/ForgingPanel.js';
 import { HeatGauge } from './components/HeatGauge.js';
 import { ImprovedPrompt } from './components/ImprovedPrompt.js';
 import { PatternLibrary } from './components/PatternLibrary.js';
+import { PromptXray } from './components/PromptXray.js';
 import { ScoreCard } from './components/ScoreCard.js';
+import { TestDrive } from './components/TestDrive.js';
 import { prefersReducedMotion } from './hooks/useCountUp.js';
 import { usePromptForge } from './hooks/usePromptForge.js';
 
@@ -138,6 +140,8 @@ export default function App() {
           {forge.status}
         </p>
 
+        {forge.prompt.trim() && <PromptXray prompt={forge.prompt} />}
+
         {showResults && (
           <div className="results" ref={resultsRef}>
             {forge.analysis && <ScoreCard analysis={forge.analysis} headingId="score-heading" title="Prompt score" />}
@@ -152,6 +156,10 @@ export default function App() {
               />
             )}
           </div>
+        )}
+
+        {forge.improvement && (
+          <TestDrive key={forge.improvement.improvedPrompt} original={forge.improvedFrom} improved={forge.improvement.improvedPrompt} />
         )}
 
         <PatternLibrary onApply={forge.applyTechnique} />

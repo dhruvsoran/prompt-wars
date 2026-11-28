@@ -1,4 +1,5 @@
 import type { AnalysisResult } from '../../shared/analyzer.js';
+import { RadarChart } from './RadarChart.js';
 
 interface ScoreCardProps {
   analysis: AnalysisResult;
@@ -16,6 +17,10 @@ export function ScoreCard({ analysis, headingId, title }: ScoreCardProps) {
         <strong className="panel__score">{analysis.overall}/100</strong> {analysis.grade}. {present} of 6 building blocks present, {analysis.wordCount}{' '}
         words.
       </p>
+
+      <div className="score-visual">
+        <RadarChart dimensions={analysis.dimensions} />
+      </div>
 
       <ul className="blocks">
         {analysis.dimensions.map((dimension) => (

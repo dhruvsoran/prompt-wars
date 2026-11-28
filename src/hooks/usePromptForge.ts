@@ -14,6 +14,8 @@ export function usePromptForge() {
   const [prompt, setPrompt] = useState('');
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [improvement, setImprovement] = useState<ImproveResponse | null>(null);
+  /** The exact prompt the current improvement was made from (for the test drive). */
+  const [improvedFrom, setImprovedFrom] = useState('');
   const [isImproving, setIsImproving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
@@ -66,6 +68,7 @@ export function usePromptForge() {
     setAnalysis(analyzePrompt(trimmed));
     try {
       const result = await requestImprovement(trimmed, controller.signal);
+      setImprovedFrom(trimmed);
       setImprovement(result);
       setStatus(`Improved prompt ready. New score ${result.analysis.overall} out of 100.`);
     } catch (caught) {
@@ -126,6 +129,7 @@ export function usePromptForge() {
     analysis,
     liveAnalysis,
     improvement,
+    improvedFrom,
     isImproving,
     copied,
     error,

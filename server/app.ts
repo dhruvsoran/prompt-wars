@@ -9,18 +9,21 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { analyzePrompt } from '../shared/analyzer.js';
 import { PROMPT_PATTERNS } from '../shared/patterns.js';
-import { promptRequestSchema } from '../shared/schemas.js';
+import { compareRequestSchema, promptRequestSchema } from '../shared/schemas.js';
 import type { Improver } from './gemini.js';
+import type { AnswerRunner } from './runner.js';
 
 export interface AppOptions {
   improver: Improver;
+  /** Runs prompts for the side-by-side test drive. Omit to disable it. */
+  runner?: AnswerRunner;
   /** Directory with the built front-end. Omit to serve the API only. */
   staticDir?: string;
   /** Requests per minute per IP for /api. */
   rateLimitPerMinute?: number;
 }
 
-export function createApp({ improver, staticDir, rateLimitPerMinute = 30 }: AppOptions): express.Express {
+export function createApp({ improver, runner, staticDir, rateLimitPerMinute = 30 }: AppOptions): express.Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -59,7 +62,7 @@ export function createApp({ improver, staticDir, rateLimitPerMinute = 30 }: AppO
   );
 
   api.get('/health', (_req, res) => {
-    res.json({ status: 'ok' });
+    res.json({ status: 'ok', testDrive: Boolean(runner?.available) });
   });
 
   api.get('/patterns', (_req, res) => {
@@ -87,6 +90,25 @@ export function createApp({ improver, staticDir, rateLimitPerMinute = 30 }: AppO
       res.json({ ...improvement, analysis: analyzePrompt(improvement.improvedPrompt) });
     } catch (error) {
       next(error);
+    }
+  });
+
+  api.post('/compare', async (req, res) => {
+    const parsed = compareRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' });
+      return;
+    }
+    if (!runner?.available) {
+      res.status(503).json({ error: 'Test drive needs a Gemini API key on the server.' });
+      return;
+    }
+    try {
+      const [original, improved] = await Promise.all([runner.run(parsed.data.original), runner.run(parsed.data.improved)]);
+      res.json({ original, improved });
+    } catch (error) {
+      console.warn(`Test drive failed: ${(error as Error).message}`);
+      res.status(502).json({ error: 'Gemini could not answer right now. Please try again in a moment.' });
     }
   });
 

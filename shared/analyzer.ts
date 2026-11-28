@@ -157,3 +157,66 @@ export function analyzePrompt(rawPrompt: string): AnalysisResult {
 
   return { overall, grade: gradeFor(overall), wordCount, dimensions, issues };
 }
+
+export type SignalKind = DimensionId | 'vague';
+
+/** A span of the prompt that triggered a building block (or a vague word). */
+export interface Signal {
+  start: number;
+  end: number;
+  kind: SignalKind;
+}
+
+/** A piece of the prompt, optionally tagged with the signal it carries. */
+export interface Segment {
+  text: string;
+  kind: SignalKind | null;
+}
+
+const SIGNAL_PATTERNS: readonly { kind: SignalKind; pattern: RegExp }[] = [
+  { kind: 'vague', pattern: VAGUE_WORDS },
+  ...DIMENSION_RULES.flatMap((rule) => rule.patterns.map((pattern) => ({ kind: rule.id as SignalKind, pattern }))),
+];
+
+/**
+ * Finds every word or phrase that the analyser reacts to, without overlaps.
+ * Earlier and longer matches win, so the result reads left to right.
+ */
+export function findSignals(rawPrompt: string): Signal[] {
+  const prompt = rawPrompt.slice(0, MAX_PROMPT_LENGTH);
+  const candidates: Signal[] = [];
+
+  for (const { kind, pattern } of SIGNAL_PATTERNS) {
+    const global = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
+    for (const match of prompt.matchAll(global)) {
+      if (match[0].length > 0 && match.index !== undefined) {
+        candidates.push({ start: match.index, end: match.index + match[0].length, kind });
+      }
+    }
+  }
+
+  candidates.sort((a, b) => a.start - b.start || b.end - a.end);
+  const signals: Signal[] = [];
+  let cursor = 0;
+  for (const candidate of candidates) {
+    if (candidate.start >= cursor) {
+      signals.push(candidate);
+      cursor = candidate.end;
+    }
+  }
+  return signals;
+}
+
+/** Splits the prompt into plain and highlighted segments for the X-ray view. */
+export function segmentPrompt(rawPrompt: string): Segment[] {
+  const prompt = rawPrompt.slice(0, MAX_PROMPT_LENGTH);
+  const segments: Segment[] = [];
+  let cursor = 0;
+  for (const signal of findSignals(prompt)) {
+    if (signal.start > cursor) segments.push({ text: prompt.slice(cursor, signal.start), kind: null });
+    segments.push({ text: prompt.slice(signal.start, signal.end), kind: signal.kind });
+    cursor = signal.end;
+  }
+  if (cursor < prompt.length) segments.push({ text: prompt.slice(cursor), kind: null });
+  return segments;
+}

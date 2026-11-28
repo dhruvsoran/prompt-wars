@@ -9,6 +9,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { geminiImprovementSchema } from '../shared/schemas.js';
 import { improvePromptWithRules, type Improvement } from '../shared/improver.js';
+import { LruCache, withTimeout } from './utils.js';
 
 export interface Improver {
   improve(prompt: string): Promise<Improvement>;
@@ -19,7 +20,13 @@ export interface GenerateContentClient {
   generateContent(request: {
     model: string;
     contents: string;
-    config: { systemInstruction: string; responseMimeType: string; temperature: number };
+    config: {
+      systemInstruction?: string;
+      responseMimeType?: string;
+      temperature: number;
+      maxOutputTokens?: number;
+      thinkingConfig?: { thinkingBudget: number };
+    };
   }): Promise<{ text?: string }>;
 }
 
@@ -36,16 +43,9 @@ const DEFAULT_MODEL = 'gemini-2.5-flash';
 const DEFAULT_TIMEOUT_MS = 15_000;
 const CACHE_LIMIT = 100;
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Gemini request timed out')), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
 
 export class GeminiImprover implements Improver {
-  private readonly cache = new Map<string, Improvement>();
+  private readonly cache = new LruCache<Improvement>(CACHE_LIMIT);
 
   constructor(
     private readonly client: GenerateContentClient | null,
@@ -56,15 +56,10 @@ export class GeminiImprover implements Improver {
 
   async improve(prompt: string): Promise<Improvement> {
     const cached = this.cache.get(prompt);
-    if (cached) {
-      // Refresh LRU position.
-      this.cache.delete(prompt);
-      this.cache.set(prompt, cached);
-      return cached;
-    }
+    if (cached) return cached;
 
     const result = await this.generate(prompt);
-    this.remember(prompt, result);
+    this.cache.set(prompt, result);
     return result;
   }
 
@@ -87,19 +82,19 @@ export class GeminiImprover implements Improver {
       return improvePromptWithRules(prompt);
     }
   }
+}
 
-  private remember(prompt: string, result: Improvement): void {
-    if (this.cache.size >= CACHE_LIMIT) {
-      const oldest = this.cache.keys().next().value;
-      if (oldest !== undefined) this.cache.delete(oldest);
-    }
-    this.cache.set(prompt, result);
-  }
+/** Creates the Gemini client from environment variables, or null when no key is set. */
+export function createClientFromEnv(env: NodeJS.ProcessEnv = process.env): GenerateContentClient | null {
+  const apiKey = env.GEMINI_API_KEY?.trim();
+  return apiKey ? new GoogleGenAI({ apiKey }).models : null;
+}
+
+export function modelFromEnv(env: NodeJS.ProcessEnv = process.env): string {
+  return env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
 }
 
 /** Builds the improver from environment variables. */
 export function createImproverFromEnv(env: NodeJS.ProcessEnv = process.env): GeminiImprover {
-  const apiKey = env.GEMINI_API_KEY?.trim();
-  const client = apiKey ? new GoogleGenAI({ apiKey }).models : null;
-  return new GeminiImprover(client, env.GEMINI_MODEL?.trim() || DEFAULT_MODEL);
+  return new GeminiImprover(createClientFromEnv(env), modelFromEnv(env));
 }
