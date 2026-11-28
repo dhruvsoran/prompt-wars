@@ -5,15 +5,13 @@ import { TARGETS } from '../../shared/targets.js';
 import { useElapsedSeconds } from '../hooks/useElapsedSeconds.js';
 import type { usePromptForge } from '../hooks/usePromptForge.js';
 import { useVoiceInput } from '../hooks/useVoiceInput.js';
-import type { UiKey } from '../../shared/uiStrings.js';
-import { useI18n } from '../i18n.js';
 import { HeatGauge } from './HeatGauge.js';
 
-const SAMPLES: { id: string; label: UiKey; prompt: UiKey }[] = [
-  { id: 'climate', label: 'sample.climate.label', prompt: 'sample.climate.prompt' },
-  { id: 'landlord', label: 'sample.landlord.label', prompt: 'sample.landlord.prompt' },
-  { id: 'recursion', label: 'sample.recursion.label', prompt: 'sample.recursion.prompt' },
-];
+const SAMPLE_PROMPTS = [
+  { label: 'Climate change lesson', prompt: 'Write something about climate change for my class.' },
+  { label: 'Email to landlord', prompt: 'Write an email to my landlord about the broken heater.' },
+  { label: 'Explain recursion', prompt: 'Explain recursion.' },
+] as const;
 
 /** Shown before anything is typed so every building block is visible, unlit. */
 const EMPTY_DIMENSIONS = analyzePrompt('').dimensions;
@@ -28,25 +26,24 @@ export function Workbench({ forge }: WorkbenchProps) {
   const voice = useVoiceInput(forge.appendSpoken, forge.language);
   const recordingSeconds = useElapsedSeconds(voice.state === 'recording');
   const nonLatin = isMostlyNonLatin(forge.prompt);
-  const { t } = useI18n();
 
   return (
     <form className="workbench" onSubmit={forge.analyze} noValidate aria-busy={forge.isImproving}>
       <div className="workbench__editor">
         <div className="editor-head">
           <label htmlFor={ids.prompt} className="label">
-            {t('editor.label')}
+            Your prompt
           </label>
           <div className="editor-tools">
             <label className="language" htmlFor={ids.language}>
-              <span className="language__label">{t('editor.language')}</span>
+              <span className="language__label">Language</span>
               <select
                 id={ids.language}
                 className="language__select"
                 value={forge.language}
                 onChange={(event) => forge.setLanguage(event.target.value)}
               >
-                <option value={AUTO_LANGUAGE}>{t('editor.sameAsPrompt')}</option>
+                <option value={AUTO_LANGUAGE}>Same as my prompt</option>
                 {LANGUAGES.map((language) => (
                   <option key={language.code} value={language.code}>
                     {language.native === language.name ? language.name : `${language.native} (${language.name})`}
@@ -55,11 +52,11 @@ export function Workbench({ forge }: WorkbenchProps) {
               </select>
             </label>
             <label className="language" htmlFor={ids.target}>
-              <span className="language__label">{t('editor.optimiseFor')}</span>
+              <span className="language__label">Optimise for</span>
               <select id={ids.target} className="language__select" value={forge.target} onChange={(event) => forge.setTarget(event.target.value)}>
                 {TARGETS.map((target) => (
                   <option key={target.id} value={target.id}>
-                    {t(`target.${target.id}` as UiKey)}
+                    {target.name}
                   </option>
                 ))}
               </select>
@@ -75,26 +72,24 @@ export function Workbench({ forge }: WorkbenchProps) {
                 <svg className="mic__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12Z" />
                 </svg>
-                {voice.state === 'recording'
-                  ? `${t('editor.stop')} · ${recordingSeconds}s`
-                  : voice.state === 'transcribing'
-                    ? t('editor.transcribing')
-                    : t('editor.speak')}
+                {voice.state === 'recording' ? `Stop · ${recordingSeconds}s` : voice.state === 'transcribing' ? 'Transcribing…' : 'Speak'}
               </button>
             )}
           </div>
         </div>
-        {voice.supported && forge.language === AUTO_LANGUAGE && <p className="muted voice-tip">{t('editor.voiceTip')}</p>}
+        {voice.supported && forge.language === AUTO_LANGUAGE && (
+          <p className="muted voice-tip">Speaking in another language? Choose it under Language for the most accurate voice typing.</p>
+        )}
         {voice.error && (
           <p className="error" role="alert">
             {voice.error}
           </p>
         )}
         <div id={ids.hint} className="samples">
-          <span className="muted">{t('editor.tryExample')}</span>
-          {SAMPLES.map((sample) => (
-            <button key={sample.id} type="button" className="chip" onClick={() => forge.setPrompt(t(sample.prompt))}>
-              {t(sample.label)}
+          <span className="muted">Try an example:</span>
+          {SAMPLE_PROMPTS.map((sample) => (
+            <button key={sample.label} type="button" className="chip" onClick={() => forge.setPrompt(sample.prompt)}>
+              {sample.label}
             </button>
           ))}
         </div>
@@ -107,7 +102,7 @@ export function Workbench({ forge }: WorkbenchProps) {
           onKeyDown={forge.handleEditorKeyDown}
           maxLength={MAX_PROMPT_LENGTH}
           rows={9}
-          placeholder={t('editor.placeholder')}
+          placeholder="e.g. Write a product description for my handmade candles"
           aria-describedby={`${ids.hint} ${ids.count} ${ids.shortcut}`}
           aria-invalid={forge.error ? true : undefined}
           aria-keyshortcuts="Control+Enter"
@@ -115,10 +110,10 @@ export function Workbench({ forge }: WorkbenchProps) {
         />
         <div className="editor-meta">
           <p id={ids.shortcut} className="muted shortcut">
-            <kbd>Ctrl</kbd> + <kbd>Enter</kbd> {t('editor.shortcut')}
+            <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to improve with AI
           </p>
           <p id={ids.count} className="muted count">
-            {t('editor.characters', { count: forge.prompt.length, max: MAX_PROMPT_LENGTH })}
+            {forge.prompt.length} / {MAX_PROMPT_LENGTH} characters
           </p>
         </div>
         {forge.error && (
@@ -128,24 +123,28 @@ export function Workbench({ forge }: WorkbenchProps) {
         )}
         <div className="actions">
           <button type="submit" className="button button--ghost">
-            {t('editor.analyse')}
+            Analyse prompt
           </button>
           <button type="button" className="button button--molten" onClick={forge.improve} disabled={forge.isImproving}>
             {forge.isImproving && <span className="spinner" aria-hidden="true" />}
-            {forge.isImproving ? t('editor.improving') : t('editor.improve')}
+            {forge.isImproving ? 'Improving…' : 'Improve with AI'}
           </button>
         </div>
       </div>
 
       <div className="workbench__gauge">
-        <h2 className="gauge-title">{t('gauge.title')}</h2>
+        <h2 className="gauge-title">Prompt strength</h2>
         <HeatGauge score={forge.liveAnalysis?.overall ?? null} grade={forge.liveAnalysis?.grade ?? null} />
-        {nonLatin && <p className="gauge-note">{t('gauge.note')}</p>}
-        <ul className="gauge-legend" aria-label={t('gauge.legend')}>
+        {nonLatin && (
+          <p className="gauge-note">
+            Live scoring reads English keywords. Gemini still improves prompts in any language, and scores its English version.
+          </p>
+        )}
+        <ul className="gauge-legend" aria-label="Building blocks detected while you type">
           {(forge.liveAnalysis?.dimensions ?? EMPTY_DIMENSIONS).map((dimension) => (
             <li key={dimension.id} className={dimension.passed ? 'spark spark--on' : 'spark'}>
-              {t(`dim.${dimension.id}` as UiKey)}
-              <span className="visually-hidden"> {dimension.passed ? t('gauge.present') : t('gauge.missing')}</span>
+              {dimension.label}
+              <span className="visually-hidden">{dimension.passed ? ' present' : ' missing'}</span>
             </li>
           ))}
         </ul>

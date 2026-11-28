@@ -1,12 +1,17 @@
 import type { Grade } from '../../shared/analyzer.js';
 import { useCountUp } from '../hooks/useCountUp.js';
-import type { UiKey } from '../../shared/uiStrings.js';
-import { useI18n } from '../i18n.js';
 
 interface HeatGaugeProps {
   score: number | null;
   grade: Grade | null;
 }
+
+const HEAT_LABEL: Record<Grade, string> = {
+  Weak: 'Raw',
+  Fair: 'Taking shape',
+  Good: 'Strong',
+  Excellent: 'Forged',
+};
 
 const HEAT_CLASS: Record<Grade, string> = {
   Weak: 'heat--cold',
@@ -26,13 +31,12 @@ export function HeatGauge({ score, grade }: HeatGaugeProps) {
   const value = score ?? 0;
   const displayed = useCountUp(value);
   const heatClass = grade ? HEAT_CLASS[grade] : 'heat--idle';
-  const { t } = useI18n();
 
   return (
     <div className={`heat ${heatClass}`}>
       <p className="heat__reading" aria-hidden="true">
         <span className="heat__number">{score === null ? '--' : displayed}</span>
-        <span className="heat__label">{grade ? t(`heat.${grade}` as UiKey) : t('heat.waiting')}</span>
+        <span className="heat__label">{grade ? HEAT_LABEL[grade] : 'Waiting for a prompt'}</span>
       </p>
       <meter
         className="visually-hidden"
@@ -57,8 +61,8 @@ export function HeatGauge({ score, grade }: HeatGaugeProps) {
         )}
       </div>
       <p className="heat__scale" aria-hidden="true">
-        <span>{t('heat.low')}</span>
-        <span>{t('heat.high')}</span>
+        <span>Weak</span>
+        <span>Excellent</span>
       </p>
     </div>
   );

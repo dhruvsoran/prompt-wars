@@ -412,8 +412,6 @@ describe('App', () => {
     await user.tab();
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveFocus();
     await user.tab();
-    expect(screen.getByLabelText('Site language')).toHaveFocus();
-    await user.tab();
     expect(screen.getByRole('button', { name: 'Pause preview' })).toHaveFocus();
     await user.tab();
     expect(screen.getByLabelText('Language')).toHaveFocus();

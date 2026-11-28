@@ -7,7 +7,6 @@ import { PatternLibrary } from './components/PatternLibrary.js';
 import { Pipeline } from './components/Pipeline.js';
 import { PromptXray } from './components/PromptXray.js';
 import { ScoreCard } from './components/ScoreCard.js';
-import { SiteFooter } from './components/SiteFooter.js';
 import { SiteHeader } from './components/SiteHeader.js';
 import { TestDrive } from './components/TestDrive.js';
 import { WelcomeCurtain } from './components/WelcomeCurtain.js';
@@ -18,7 +17,6 @@ import { useElapsedSeconds } from './hooks/useElapsedSeconds.js';
 import { usePromptForge } from './hooks/usePromptForge.js';
 import { useScrollReveal } from './hooks/useScrollReveal.js';
 import { useTestDrive } from './hooks/useTestDrive.js';
-import { I18nProvider } from './i18n.js';
 
 /** Page composition: hero, editor, the five-stage pipeline and its results. */
 export default function App() {
@@ -37,12 +35,12 @@ export default function App() {
   const showResults = Boolean(forge.analysis || forge.isImproving);
 
   return (
-    <I18nProvider language={forge.language}>
+    <>
       <WelcomeCurtain />
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
-      <SiteHeader language={forge.language} onLanguageChange={forge.setLanguage} />
+      <SiteHeader />
 
       <main id="main" tabIndex={-1}>
         <Hero />
@@ -68,7 +66,7 @@ export default function App() {
 
         {showResults && (
           <div className="results" ref={resultsRef}>
-            {forge.analysis && <ScoreCard analysis={forge.analysis} headingId="score-heading" />}
+            {forge.analysis && <ScoreCard analysis={forge.analysis} headingId="score-heading" title="Prompt score" />}
             {forge.isImproving && <ForgingPanel seconds={forgingSeconds} />}
             {forge.improvement && forge.analysis && (
               <ImprovedPrompt
@@ -89,7 +87,12 @@ export default function App() {
         <PatternLibrary onApply={forge.applyTechnique} />
       </main>
 
-      <SiteFooter />
-    </I18nProvider>
+      <footer className="site-footer theme-dark">
+        <p>
+          <strong>PromptForge by Prithv-E</strong>, built for PromptWars × AI Vibeathon 2026 with Google Gemini. Prompts are processed in memory and
+          never stored.
+        </p>
+      </footer>
+    </>
   );
 }
