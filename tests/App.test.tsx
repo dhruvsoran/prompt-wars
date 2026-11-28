@@ -289,6 +289,8 @@ describe('App', () => {
     await user.tab();
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveFocus();
     await user.tab();
+    expect(screen.getByRole('button', { name: 'Pause preview' })).toHaveFocus();
+    await user.tab();
     expect(screen.getByRole('button', { name: 'Climate change lesson' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(screen.getByLabelText('Your prompt')).toHaveValue('Write something about climate change for my class.');

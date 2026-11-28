@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { analyzePrompt, MAX_PROMPT_LENGTH } from '../shared/analyzer.js';
+import { ForgeDemo } from './components/ForgeDemo.js';
 import { ForgingPanel } from './components/ForgingPanel.js';
 import { HeatGauge } from './components/HeatGauge.js';
 import { ImprovedPrompt } from './components/ImprovedPrompt.js';
@@ -19,7 +20,7 @@ const SAMPLE_PROMPTS = [
 const STEPS = [
   { title: 'Write', text: 'Paste a rough prompt or pick an example.' },
   { title: 'Score', text: 'Watch the heat rise as building blocks appear.' },
-  { title: 'Forge', text: 'Gemini rewrites it and shows the score jump.' },
+  { title: 'Forge', text: 'Gemini rewrites it, then test-drives both.' },
 ] as const;
 
 /** Shown before anything is typed so every building block is visible, unlit. */
@@ -48,26 +49,34 @@ export default function App() {
           <svg className="logo__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
             <path d="M4 12h18l6-4v6l-6 2H18l2 8h4v4H8v-4h4l2-8H8a4 4 0 0 1-4-4z" />
           </svg>
-          PromptForge
+          <span className="logo__name">PromptForge</span>
+          <span className="logo__by">by Prithv-E</span>
         </p>
-        <p className="tagline">Prompt coach powered by Google Gemini</p>
+        <p className="tagline">
+          <span className="tagline__dot" aria-hidden="true" />
+          Prompt coach powered by Google Gemini
+        </p>
       </header>
 
       <main id="main" tabIndex={-1}>
         <div className="hero">
-          <h1 className="hero__title">Raw prompts in. Forged prompts out.</h1>
-          <p className="lead">
-            Paste a prompt and watch it heat up as you add a role, a clear task, context, constraints, an output format and an example. Then let Gemini
-            hammer it into shape.
-          </p>
-          <ol className="steps" aria-label="How it works">
-            {STEPS.map((step) => (
-              <li key={step.title} className="step">
-                <span className="step__title">{step.title}</span>
-                <span className="step__text">{step.text}</span>
-              </li>
-            ))}
-          </ol>
+          <div className="hero__copy">
+            <p className="hero__kicker">AI prompt coach for students, creators and teams</p>
+            <h1 className="hero__title">Raw prompts in. Forged prompts out.</h1>
+            <p className="lead">
+              PromptForge scores your prompt as you type, shows exactly what is missing, and lets Google Gemini rewrite it. Then it test-drives both
+              versions so you can see the better answer for yourself.
+            </p>
+            <ol className="steps" aria-label="How it works">
+              {STEPS.map((step) => (
+                <li key={step.title} className="step">
+                  <span className="step__title">{step.title}</span>
+                  <span className="step__text">{step.text}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <ForgeDemo />
         </div>
 
         <form className="workbench" onSubmit={forge.analyze} noValidate aria-busy={forge.isImproving}>
@@ -166,7 +175,10 @@ export default function App() {
       </main>
 
       <footer className="site-footer">
-        <p>Built for PromptWars with Google Gemini. Prompts are processed in memory and never stored.</p>
+        <p>
+          <strong>PromptForge by Prithv-E</strong>, built for PromptWars × AI Vibeathon 2026 with Google Gemini. Prompts are processed in memory and
+          never stored.
+        </p>
       </footer>
     </>
   );
