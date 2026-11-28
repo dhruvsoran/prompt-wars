@@ -124,3 +124,72 @@
   margin-top: 0.5rem;
   font-size: 0.85rem;
 }
+
+/* Header: tagline and site-language switcher. */
+.header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.site-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.3rem 0 0.7rem;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 999px;
+}
+
+.site-language:focus-within {
+  border-color: var(--molten);
+}
+
+.site-language__icon {
+  width: 1rem;
+  height: 1rem;
+  fill: var(--molten);
+}
+
+.site-language__select {
+  min-height: 36px;
+  padding: 0.2rem 0.4rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ash);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.site-language__select option {
+  color: #1b2a22;
+}
+
+.translate-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-basis: 100%;
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--slag);
+}
+
+.translate-status--error {
+  color: var(--ember);
+}
+
+.spinner--light {
+  border-color: rgb(255 255 255 / 0.3);
+  border-top-color: var(--molten);
+}
+
+/* Indian and other non-Latin scripts need normal tracking and taller lines for vowel marks. */
+html:not([lang='en']) :is(h1, h2, h3, .stage__title, .verdict__title, .step__title, .gauge-title) {
+  letter-spacing: normal;
+  line-height: 1.3;
+}

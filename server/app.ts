@@ -17,6 +17,9 @@ import type { AnswerRunner } from './runner.js';
 import type { Judge } from './judge.js';
 import type { ProbeResult } from './probe.js';
 import type { Transcriber } from './transcriber.js';
+import type { UiTranslator } from './uiTranslator.js';
+import { LANGUAGES } from '../shared/languages.js';
+import { UI_STRINGS_VERSION } from '../shared/uiStrings.js';
 
 export interface AppOptions {
   improver: Improver;
@@ -28,13 +31,24 @@ export interface AppOptions {
   judge?: Judge;
   /** Live Gemini check for GET /api/health/gemini. */
   probe?: { check(): Promise<ProbeResult> };
+  /** Translates the interface for GET /api/ui/:language. */
+  uiTranslator?: UiTranslator;
   /** Directory with the built front-end. Omit to serve the API only. */
   staticDir?: string;
   /** Requests per minute per IP for /api. */
   rateLimitPerMinute?: number;
 }
 
-export function createApp({ improver, runner, transcriber, judge, probe, staticDir, rateLimitPerMinute = 30 }: AppOptions): express.Express {
+export function createApp({
+  improver,
+  runner,
+  transcriber,
+  judge,
+  probe,
+  uiTranslator,
+  staticDir,
+  rateLimitPerMinute = 30,
+}: AppOptions): express.Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -88,6 +102,26 @@ export function createApp({ improver, runner, transcriber, judge, probe, staticD
     const result = probe ? await probe.check() : { configured: false, ok: false, error: 'Gemini check is not available.' };
     res.set('Cache-Control', 'no-store');
     res.status(result.ok ? 200 : 503).json(result);
+  });
+
+  api.get('/ui/:language', async (req, res) => {
+    const code = req.params.language;
+    if (code === 'en' || !LANGUAGES.some((language) => language.code === code)) {
+      res.status(400).json({ error: 'Unsupported language' });
+      return;
+    }
+    if (!uiTranslator?.available) {
+      res.status(503).json({ error: 'Site translation needs a Gemini API key on the server.' });
+      return;
+    }
+    try {
+      const strings = await uiTranslator.translate(code);
+      res.set('Cache-Control', 'public, max-age=86400');
+      res.json({ language: code, version: UI_STRINGS_VERSION, strings });
+    } catch (error) {
+      console.warn(`UI translation failed: ${(error as Error).message}`);
+      res.status(502).json({ error: describeGeminiError(error) });
+    }
   });
 
   api.get('/patterns', (_req, res) => {

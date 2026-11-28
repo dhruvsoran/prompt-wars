@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { analyzePrompt } from '../../shared/analyzer.js';
 import { prefersReducedMotion, useCountUp } from '../hooks/useCountUp.js';
+import { useI18n } from '../i18n.js';
 
 interface Scenario {
   raw: string;
@@ -71,22 +72,23 @@ export function ForgeDemo() {
 
   const rawScore = phase === 'typing' ? Math.round((scores.raw * typed) / Math.max(1, scenario.raw.length)) : scores.raw;
   const shownForged = useCountUp(phase === 'forged' ? scores.forged : scores.raw, 900);
+  const { t } = useI18n();
 
   return (
     <figure className="demo" aria-labelledby="demo-caption">
       <div className="demo__bar">
         <span className="demo__live">
           <span className="demo__pulse" aria-hidden="true" />
-          Live preview
+          {t('demo.live')}
         </span>
         <button type="button" className="demo__toggle" onClick={() => setPaused((value) => !value)} aria-pressed={paused}>
-          {paused ? 'Play preview' : 'Pause preview'}
+          {paused ? t('demo.play') : t('demo.pause')}
         </button>
       </div>
 
       <div className="demo__body" aria-hidden="true">
         <div className="demo__row">
-          <span className="demo__label">Rough prompt</span>
+          <span className="demo__label">{t('demo.rough')}</span>
           <span className={`demo-score ${heatClass(rawScore)}`}>{rawScore}</span>
         </div>
         <p className="demo__raw">
@@ -99,7 +101,7 @@ export function ForgeDemo() {
         </div>
 
         <div className="demo__row">
-          <span className="demo__label">Forged prompt</span>
+          <span className="demo__label">{t('demo.forged')}</span>
           <span className={`demo-score ${phase === 'forged' ? heatClass(shownForged) : 'demo-score--idle'}`}>
             {phase === 'forged' ? shownForged : '--'}
           </span>

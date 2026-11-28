@@ -12,7 +12,8 @@ LIVE : https://prompt-wars-s0bq.onrender.com/
 7. **Any language, by typing or by voice:** pick from 12 Indian languages (Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia, Urdu, Assamese) plus English, Spanish, French, German, Japanese, Chinese and Arabic. Press **Speak** to dictate a prompt in any language; Gemini transcribes it in the language's own script (works in every browser, including Brave and Firefox).
 8. **Fast by design:** lighter Gemini Flash-Lite models for test drives and speech, short outputs, a 12-second limit before the instant built-in coach takes over, a live seconds counter, and the server is woken as soon as the page opens.
 9. **Optimise for** ChatGPT, Google Gemini, Claude or image generators (Midjourney, DALL·E, Imagen), then **open the result in ChatGPT, Claude or Gemini** in one click.
-10. Offers a **one-click library of proven prompt patterns**: persona, step-by-step reasoning, few-shot, structured JSON, clarifying questions and self-critique.
+10. **The whole site in your language:** pick any of the 19 languages in the header and every label, button, tip and table is translated by Gemini, cached on the server and in the browser (Hindi is prepared at start-up, so it is instant).
+11. Offers a **one-click library of proven prompt patterns**: persona, step-by-step reasoning, few-shot, structured JSON, clarifying questions and self-critique.
 
 If Gemini is unavailable (no key, quota, timeout), a deterministic rule engine produces the rewrite, so the app always works.
 
@@ -96,6 +97,11 @@ Browser (React + TypeScript)
 | **Efficiency**    | Analysis runs instantly in the browser. Gemini responses are LRU-cached. The JS bundle is about 50 KB gzipped, with gzip compression and immutable caching for hashed assets. There are only 8 runtime dependencies, and Gemini calls have a 15-second timeout.                                                                                                                                                                                         |
 | **Accessibility** | WCAG 2.1 AA: skip link, semantic landmarks, one `h1` and a logical heading order, labelled form controls with `aria-describedby`, `role="alert"` errors, an `aria-live` status region, visible focus rings, 44 px touch targets, AA colour contrast in light and dark mode, `prefers-reduced-motion` support, keyboard-scrollable output and state that never relies on colour alone. Enforced by `eslint-plugin-jsx-a11y` (strict) and axe-core tests. |
 | **Code quality**  | Strict TypeScript (`noUncheckedIndexedAccess`), ESLint with typescript-eslint, a pure core separated from I/O, dependency injection for testability, and GitHub Actions CI (lint, typecheck, test, build, audit).                                                                                                                                                                                                                                       |
+
+## Health checks
+
+- `GET /api/health`: liveness and which Gemini features are configured.
+- `GET /api/health/gemini`: a live, cached Gemini call that reports whether the key works, which model answered and how fast (never exposes the key).
 
 ## Scripts
 

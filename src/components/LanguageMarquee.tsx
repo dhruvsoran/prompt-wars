@@ -1,11 +1,13 @@
 import { LANGUAGES } from '../../shared/languages.js';
+import { useI18n } from '../i18n.js';
 
 /** A gently scrolling strip of every supported language, in its own script. */
 export function LanguageMarquee() {
+  const { t } = useI18n();
   return (
     <section className="marquee" aria-labelledby="marquee-heading">
       <h2 id="marquee-heading" className="marquee__title">
-        Type or speak in {LANGUAGES.length} languages
+        {t('marquee.title', { count: LANGUAGES.length })}
       </h2>
       <div className="marquee__viewport">
         <ul className="marquee__track">
