@@ -11,6 +11,15 @@ type Request = Parameters<GenerateContentClient['generateContent']>[0];
 
 export const DEFAULT_MODELS: readonly string[] = ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
 
+/** Lighter models first: used where speed matters more than depth (test drive, speech). */
+export const FAST_MODELS: readonly string[] = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest', ...DEFAULT_MODELS];
+
+/** GEMINI_FAST_MODEL (if set) is tried first, then the fast defaults. */
+export function fastModelsFromEnv(env: NodeJS.ProcessEnv = process.env): string[] {
+  const custom = env.GEMINI_FAST_MODEL?.trim();
+  return custom ? [custom, ...FAST_MODELS.filter((model) => model !== custom)] : [...FAST_MODELS];
+}
+
 /** GEMINI_MODEL (if set) is tried first, then the defaults. */
 export function modelsFromEnv(env: NodeJS.ProcessEnv = process.env): string[] {
   const custom = env.GEMINI_MODEL?.trim();

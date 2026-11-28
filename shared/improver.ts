@@ -13,6 +13,8 @@ export interface Improvement {
   source: 'gemini' | 'rules';
   /** Why Gemini was not used, when it was configured but failed. */
   notice?: string;
+  /** English rendering of a non-English improved prompt, used only for scoring. */
+  englishVersion?: string;
 }
 
 const SECTION_TEMPLATES: Record<Exclude<DimensionId, 'task'>, { heading: string; body: string; why: string }> = {

@@ -1,7 +1,8 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { analyzePrompt, type AnalysisResult } from '../../shared/analyzer.js';
 import { applyPattern } from '../../shared/patterns.js';
-import { ApiError, requestImprovement, type ImproveResponse } from '../api.js';
+import { AUTO_LANGUAGE } from '../../shared/languages.js';
+import { ApiError, requestImprovement, wakeServer, type ImproveResponse } from '../api.js';
 
 const EMPTY_PROMPT_MESSAGE = 'Type or paste a prompt first.';
 const COPIED_RESET_MS = 2000;
@@ -12,6 +13,7 @@ const COPIED_RESET_MS = 2000;
  */
 export function usePromptForge() {
   const [prompt, setPrompt] = useState('');
+  const [language, setLanguage] = useState(AUTO_LANGUAGE);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [improvement, setImprovement] = useState<ImproveResponse | null>(null);
   /** The exact prompt the current improvement was made from (for the test drive). */
@@ -23,7 +25,10 @@ export function usePromptForge() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => {
+    wakeServer();
+    return () => abortRef.current?.abort();
+  }, []);
 
   useEffect(() => {
     if (!copied) return;
@@ -67,7 +72,7 @@ export function usePromptForge() {
     setStatus('Improving your prompt…');
     setAnalysis(analyzePrompt(trimmed));
     try {
-      const result = await requestImprovement(trimmed, controller.signal);
+      const result = await requestImprovement(trimmed, language, controller.signal);
       setImprovedFrom(trimmed);
       setImprovement(result);
       setStatus(`Improved prompt ready. New score ${result.analysis.overall} out of 100.`);
@@ -78,7 +83,16 @@ export function usePromptForge() {
     } finally {
       if (abortRef.current === controller) setIsImproving(false);
     }
-  }, [rejectEmpty, trimmed]);
+  }, [rejectEmpty, trimmed, language]);
+
+  /** Appends dictated text to the editor. */
+  const appendSpoken = useCallback((text: string) => {
+    const spoken = text.trim();
+    if (!spoken) return;
+    setPrompt((current) => (current.trim() ? `${current.trimEnd()} ${spoken}` : spoken));
+    setStatus('Your speech was added to the prompt.');
+    textareaRef.current?.focus();
+  }, []);
 
   /** Ctrl/Cmd + Enter in the editor runs "Improve with AI". */
   const handleEditorKeyDown = useCallback(
@@ -126,6 +140,9 @@ export function usePromptForge() {
   return {
     prompt,
     setPrompt,
+    language,
+    setLanguage,
+    appendSpoken,
     analysis,
     liveAnalysis,
     improvement,

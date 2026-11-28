@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { analyzePrompt, MAX_PROMPT_LENGTH } from '../shared/analyzer.js';
+import { AUTO_LANGUAGE, isMostlyNonLatin, LANGUAGES } from '../shared/languages.js';
 import { ForgeDemo } from './components/ForgeDemo.js';
 import { ForgingPanel } from './components/ForgingPanel.js';
 import { HeatGauge } from './components/HeatGauge.js';
@@ -9,7 +10,9 @@ import { PromptXray } from './components/PromptXray.js';
 import { ScoreCard } from './components/ScoreCard.js';
 import { TestDrive } from './components/TestDrive.js';
 import { prefersReducedMotion } from './hooks/useCountUp.js';
+import { useElapsedSeconds } from './hooks/useElapsedSeconds.js';
 import { usePromptForge } from './hooks/usePromptForge.js';
+import { useVoiceInput } from './hooks/useVoiceInput.js';
 
 const SAMPLE_PROMPTS = [
   { label: 'Climate change lesson', prompt: 'Write something about climate change for my class.' },
@@ -19,7 +22,7 @@ const SAMPLE_PROMPTS = [
 
 const STEPS = [
   { title: 'Write', text: 'Paste a rough prompt or pick an example.' },
-  { title: 'Score', text: 'Watch the heat rise as building blocks appear.' },
+  { title: 'Score', text: 'Watch the score rise as building blocks appear.' },
   { title: 'Forge', text: 'Gemini rewrites it, then test-drives both.' },
 ] as const;
 
@@ -28,7 +31,11 @@ const EMPTY_DIMENSIONS = analyzePrompt('').dimensions;
 
 export default function App() {
   const forge = usePromptForge();
-  const ids = { prompt: useId(), hint: useId(), count: useId(), shortcut: useId() };
+  const ids = { prompt: useId(), hint: useId(), count: useId(), shortcut: useId(), language: useId() };
+  const voice = useVoiceInput(forge.appendSpoken);
+  const forgingSeconds = useElapsedSeconds(forge.isImproving);
+  const recordingSeconds = useElapsedSeconds(voice.state === 'recording');
+  const nonLatin = isMostlyNonLatin(forge.prompt);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   // Bring the finished rewrite into view so the before → after jump is seen.
@@ -81,9 +88,43 @@ export default function App() {
 
         <form className="workbench" onSubmit={forge.analyze} noValidate aria-busy={forge.isImproving}>
           <div className="workbench__editor">
-            <label htmlFor={ids.prompt} className="label">
-              Your prompt
-            </label>
+            <div className="editor-head">
+              <label htmlFor={ids.prompt} className="label">
+                Your prompt
+              </label>
+              <div className="editor-tools">
+                <label className="language" htmlFor={ids.language}>
+                  <span className="language__label">Language</span>
+                  <select id={ids.language} className="language__select" value={forge.language} onChange={(event) => forge.setLanguage(event.target.value)}>
+                    <option value={AUTO_LANGUAGE}>Same as my prompt</option>
+                    {LANGUAGES.map((language) => (
+                      <option key={language.code} value={language.code}>
+                        {language.native === language.name ? language.name : `${language.native} (${language.name})`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {voice.supported && (
+                  <button
+                    type="button"
+                    className={`mic mic--${voice.state}`}
+                    onClick={voice.toggle}
+                    disabled={voice.state === 'transcribing'}
+                    aria-pressed={voice.state === 'recording'}
+                  >
+                    <svg className="mic__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12Z" />
+                    </svg>
+                    {voice.state === 'recording' ? `Stop · ${recordingSeconds}s` : voice.state === 'transcribing' ? 'Transcribing…' : 'Speak'}
+                  </button>
+                )}
+              </div>
+            </div>
+            {voice.error && (
+              <p className="error" role="alert">
+                {voice.error}
+              </p>
+            )}
             <div id={ids.hint} className="samples">
               <span className="muted">Try an example:</span>
               {SAMPLE_PROMPTS.map((sample) => (
@@ -132,8 +173,11 @@ export default function App() {
           </div>
 
           <div className="workbench__gauge">
-            <h2 className="gauge-title">Prompt heat</h2>
+            <h2 className="gauge-title">Prompt strength</h2>
             <HeatGauge score={forge.liveAnalysis?.overall ?? null} grade={forge.liveAnalysis?.grade ?? null} />
+            {nonLatin && (
+              <p className="gauge-note">Live scoring reads English keywords. Gemini still improves prompts in any language, and scores its English version.</p>
+            )}
             <ul className="gauge-legend" aria-label="Building blocks detected while you type">
               {(forge.liveAnalysis?.dimensions ?? EMPTY_DIMENSIONS).map((dimension) => (
                 <li key={dimension.id} className={dimension.passed ? 'spark spark--on' : 'spark'}>
@@ -154,7 +198,7 @@ export default function App() {
         {showResults && (
           <div className="results" ref={resultsRef}>
             {forge.analysis && <ScoreCard analysis={forge.analysis} headingId="score-heading" title="Prompt score" />}
-            {forge.isImproving && <ForgingPanel />}
+            {forge.isImproving && <ForgingPanel seconds={forgingSeconds} />}
             {forge.improvement && forge.analysis && (
               <ImprovedPrompt
                 result={forge.improvement}
@@ -168,7 +212,12 @@ export default function App() {
         )}
 
         {forge.improvement && (
-          <TestDrive key={forge.improvement.improvedPrompt} original={forge.improvedFrom} improved={forge.improvement.improvedPrompt} />
+          <TestDrive
+            key={forge.improvement.improvedPrompt}
+            original={forge.improvedFrom}
+            improved={forge.improvement.improvedPrompt}
+            language={forge.language}
+          />
         )}
 
         <PatternLibrary onApply={forge.applyTechnique} />

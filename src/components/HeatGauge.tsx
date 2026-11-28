@@ -7,10 +7,10 @@ interface HeatGaugeProps {
 }
 
 const HEAT_LABEL: Record<Grade, string> = {
-  Weak: 'Cold steel',
-  Fair: 'Warming up',
-  Good: 'Glowing',
-  Excellent: 'White-hot',
+  Weak: 'Raw',
+  Fair: 'Taking shape',
+  Good: 'Strong',
+  Excellent: 'Forged',
 };
 
 const HEAT_CLASS: Record<Grade, string> = {
@@ -61,8 +61,8 @@ export function HeatGauge({ score, grade }: HeatGaugeProps) {
         )}
       </div>
       <p className="heat__scale" aria-hidden="true">
-        <span>Raw</span>
-        <span>Forged</span>
+        <span>Weak</span>
+        <span>Excellent</span>
       </p>
     </div>
   );

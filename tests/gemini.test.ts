@@ -25,7 +25,8 @@ describe('GeminiImprover', () => {
     const request = client.generateContent.mock.calls[0]?.[0];
     expect(request.model).toBe('gemini-test');
     expect(request.contents).toContain('"""\nExplain X\n"""');
-    expect(request.config.systemInstruction).toBe(SYSTEM_INSTRUCTION);
+    expect(request.config.systemInstruction).toContain(SYSTEM_INSTRUCTION);
+    expect(request.config.systemInstruction).toContain('same language as the user prompt');
     expect(request.config.responseMimeType).toBe('application/json');
   });
 

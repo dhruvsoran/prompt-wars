@@ -8,7 +8,9 @@ LIVE : https://prompt-wars-s0bq.onrender.com/
 4. **Test drive:** sends the original and the improved prompt to Gemini and shows both answers **side by side**, proving the better prompt gives a better answer.
 5. **Prompt X-ray:** highlights, live, the exact words that count as role, task, context, constraints, format, examples or vague wording.
 6. **Radar chart** of the six building blocks, plus a live "heat" gauge that rises from cold steel to white-hot as you type.
-7. Offers a **one-click library of proven prompt patterns**: persona, step-by-step reasoning, few-shot, structured JSON, clarifying questions and self-critique.
+7. **Any language, by typing or by voice:** pick from 12 Indian languages (Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia, Urdu, Assamese) plus English, Spanish, French, German, Japanese, Chinese and Arabic. Press **Speak** to dictate a prompt in any language; Gemini transcribes it in the language's own script (works in every browser, including Brave and Firefox).
+8. **Fast by design:** lighter Gemini Flash-Lite models for test drives and speech, short outputs, a 12-second limit before the instant built-in coach takes over, a live seconds counter, and the server is woken as soon as the page opens.
+9. Offers a **one-click library of proven prompt patterns**: persona, step-by-step reasoning, few-shot, structured JSON, clarifying questions and self-critique.
 
 If Gemini is unavailable (no key, quota, timeout), a deterministic rule engine produces the rewrite, so the app always works.
 
@@ -22,6 +24,7 @@ If Gemini is unavailable (no key, quota, timeout), a deterministic rule engine p
 |---|---|---|
 | **Understand prompts** | Analyses any prompt against 6 weighted prompt-engineering dimensions, detects vague wording, and X-rays the exact words behind each score | `shared/analyzer.ts`, `src/components/PromptXray.tsx` |
 | **Use AI tools effectively** | Uses Google Gemini through the official `@google/genai` SDK, with a system instruction, JSON-mode output, schema validation, timeout, caching and fallback | `server/gemini.ts` |
+| **Use AI tools effectively (multimodal)** | Voice prompts in any language: recorded audio is transcribed by Gemini, and rewrites and answers follow the chosen language | `server/transcriber.ts`, `src/hooks/useVoiceInput.ts`, `shared/languages.ts` |
 | **Think creatively** | A pattern library of 6 advanced prompting techniques applied in one click; before/after scoring makes prompt quality visible | `shared/patterns.ts`, `src/components/PatternLibrary.tsx` |
 | **Solve assigned tasks** | Turns a rough idea into a ready-to-use prompt for any task, explains every change, and test-drives both prompts so the improvement is visible in real answers | `shared/improver.ts`, `server/runner.ts`, `src/components/TestDrive.tsx` |
 | **AI and prompt-based** | The product is itself an AI prompt-engineering tool, built with AI-assisted development | whole repo |
@@ -58,8 +61,8 @@ Browser (React + TypeScript)
   ├─ POST /api/improve ──► Express API (helmet, rate limit, zod validation)
   │                          └─ GeminiImprover ──► Google Gemini (JSON mode)
   │                               └─ fallback: rule-based improver
-  └─ POST /api/compare ──► GeminiAnswerRunner ──► Gemini (both prompts in parallel,
-                                                   token-capped, cached)
+  ├─ POST /api/compare ──► GeminiAnswerRunner ──► Gemini Flash-Lite (both prompts in parallel, cached)
+  └─ POST /api/transcribe ──► GeminiTranscriber ──► Gemini Flash-Lite (audio → text, any language)
 ```
 
 - **`shared/`**: pure, framework-free logic (analyser, improver, patterns, schemas), used by both client and server.
@@ -70,7 +73,7 @@ Browser (React + TypeScript)
 
 | Area | What was done |
 |---|---|
-| **Testing** | 130 tests with Vitest: unit (analyser, improver, patterns), service (Gemini success, malformed JSON, wrong schema, errors, timeout, caching, LRU eviction), API integration with supertest (validation, 400/404/413/429/500, security headers, static hosting) and UI tests with Testing Library plus **axe-core accessibility audits**. About 99% line coverage. Run `npm test` or `npm run test:coverage`. |
+| **Testing** | 155 tests with Vitest: unit (analyser, improver, patterns), service (Gemini success, malformed JSON, wrong schema, errors, timeout, caching, LRU eviction), API integration with supertest (validation, 400/404/413/429/500, security headers, static hosting) and UI tests with Testing Library plus **axe-core accessibility audits**. About 99% line coverage. Run `npm test` or `npm run test:coverage`. |
 | **Security** | Server-only API key, zod validation, 16 KB body limit, prompt-injection-resistant Gemini call, schema-validated model output, strict CSP and helmet headers, rate limiting, no data storage, generic error messages, non-root Docker image, `npm audit` reports 0 vulnerabilities. See [SECURITY.md](SECURITY.md). |
 | **Efficiency** | Analysis runs instantly in the browser. Gemini responses are LRU-cached. The JS bundle is about 50 KB gzipped, with gzip compression and immutable caching for hashed assets. There are only 8 runtime dependencies, and Gemini calls have a 15-second timeout. |
 | **Accessibility** | WCAG 2.1 AA: skip link, semantic landmarks, one `h1` and a logical heading order, labelled form controls with `aria-describedby`, `role="alert"` errors, an `aria-live` status region, visible focus rings, 44 px touch targets, AA colour contrast in light and dark mode, `prefers-reduced-motion` support, keyboard-scrollable output and state that never relies on colour alone. Enforced by `eslint-plugin-jsx-a11y` (strict) and axe-core tests. |

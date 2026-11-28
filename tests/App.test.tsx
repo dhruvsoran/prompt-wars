@@ -17,6 +17,16 @@ function mockFetchOnce(body: unknown, ok = true, status = 200): ReturnType<typeo
   return fetchMock;
 }
 
+/** Mocks fetch per URL; the app also pings /api/health on load. */
+function mockRoutes(routes: Record<string, { ok?: boolean; status?: number; body: unknown }>): ReturnType<typeof vi.fn> {
+  const fetchMock = vi.fn(async (url: string) => {
+    const route = routes[url] ?? { body: { status: 'ok' } };
+    return { ok: route.ok ?? true, status: route.status ?? 200, json: async () => route.body };
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -222,56 +232,57 @@ describe('App', () => {
   });
 
   it('test-drives both prompts and shows the answers side by side', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
+    const fetchMock = mockRoutes({
+      '/api/improve': {
+        body: {
           improvedPrompt: 'You are an oceanographer. Explain tides in 3 bullet points.',
           rationale: ['Added a role.'],
           source: 'gemini',
           analysis: { overall: 80, grade: 'Good', wordCount: 9, dimensions: [], issues: [] },
-        }),
-      })
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ original: 'Tides are waves.', improved: '- The Moon pulls the ocean.' }) });
-    vi.stubGlobal('fetch', fetchMock);
+        },
+      },
+      '/api/compare': { body: { original: 'Tides are waves.', improved: '- The Moon pulls the ocean.' } },
+    });
     const user = userEvent.setup();
     const { container } = render(<App />);
+    await user.selectOptions(screen.getByLabelText('Language'), 'hi');
     await user.type(screen.getByLabelText('Your prompt'), 'Explain tides');
     await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
     await user.click(await screen.findByRole('button', { name: 'Test drive both prompts' }));
 
     expect(await screen.findByText('• The Moon pulls the ocean.')).toBeInTheDocument();
     expect(screen.getByText('Tides are waves.')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/compare', expect.objectContaining({ method: 'POST' }));
-    const body = JSON.parse(fetchMock.mock.calls[1]?.[1].body as string);
-    expect(body).toEqual({ original: 'Explain tides', improved: 'You are an oceanographer. Explain tides in 3 bullet points.' });
+    const bodyFor = (url: string) => JSON.parse(fetchMock.mock.calls.find(([called]) => called === url)?.[1].body as string);
+    expect(bodyFor('/api/improve')).toEqual({ prompt: 'Explain tides', language: 'hi' });
+    expect(bodyFor('/api/compare')).toEqual({
+      original: 'Explain tides',
+      improved: 'You are an oceanographer. Explain tides in 3 bullet points.',
+      language: 'hi',
+    });
     expect(screen.getByRole('button', { name: 'Run again' })).toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
   it('explains when the test drive is unavailable', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          improvedPrompt: 'Better',
-          rationale: ['r'],
-          source: 'rules',
-          analysis: { overall: 50, grade: 'Fair', wordCount: 1, dimensions: [], issues: [] },
-        }),
-      })
-      .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ error: 'Test drive needs a Gemini API key on the server.' }) });
-    vi.stubGlobal('fetch', fetchMock);
+    mockRoutes({
+      '/api/improve': {
+        body: { improvedPrompt: 'Better', rationale: ['r'], source: 'rules', analysis: { overall: 50, grade: 'Fair', wordCount: 1, dimensions: [], issues: [] } },
+      },
+      '/api/compare': { ok: false, status: 503, body: { error: 'Test drive needs a Gemini API key on the server.' } },
+    });
     const user = userEvent.setup();
     render(<App />);
     await user.type(screen.getByLabelText('Your prompt'), 'Explain tides');
     await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
     await user.click(await screen.findByRole('button', { name: 'Test drive both prompts' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('needs a Gemini API key');
+  });
+
+  it('explains live scoring for prompts in Indian scripts', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Your prompt'), 'मेरे बच्चे के लिए एक कहानी लिखो');
+    expect(await screen.findByText(/Live scoring reads English keywords/)).toBeInTheDocument();
   });
 
   it('applies a prompt pattern from the library', async () => {
@@ -290,6 +301,8 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Pause preview' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByLabelText('Language')).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Climate change lesson' })).toHaveFocus();
     await user.keyboard('{Enter}');

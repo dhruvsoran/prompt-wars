@@ -4,25 +4,25 @@
  * the score gauge. All text colours meet WCAG 2.1 AA on their backgrounds.
  */
 :root {
-  /* Deep ink-navy neutrals; heat (ember → molten → white-hot) is the only bright colour. */
-  --iron: #0d1219;
-  --soot: #151c27;
-  --soot-deep: #111722;
-  --seam: #283346;
-  --ash: #eef1f6;
-  --slag: #9aa7b9;
-  --steel: #7ea6d8;
-  --ember: #f06a1f;
-  --molten: #ffb42e;
-  --white-hot: #fff3d6;
-  --danger: #ff8a7a;
-  --focus: #ffd27a;
+  /* Warm white paper with deep-green ink. Scores run clay → amber → green, like a traffic light. */
+  --iron: #fbf8f1;
+  --soot: #ffffff;
+  --soot-deep: #f5f1e8;
+  --seam: #e2dccf;
+  --ash: #1b2a22;
+  --slag: #56645b;
+  --steel: #b4533a;
+  --ember: #b7791f;
+  --molten: #1f7a4d;
+  --white-hot: #14532d;
+  --danger: #b42318;
+  --focus: #c98a1a;
 
   --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
   --font-body: 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
 
-  color-scheme: dark;
+  color-scheme: light;
   font-family: var(--font-body);
   font-size: 17px;
   line-height: 1.6;
@@ -159,7 +159,7 @@ h3 {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--molten);
-  border: 1px solid rgb(255 180 46 / 0.45);
+  border: 1px solid rgb(31 122 77 / 0.45);
   border-radius: 999px;
 }
 
@@ -182,8 +182,8 @@ h3 {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 8px #4ade80;
+  background: #22a05a;
+  box-shadow: 0 0 8px #22a05a;
 }
 
 .hero {
@@ -203,9 +203,9 @@ h3 {
   inset: -2rem calc(50% - 50vw) 0;
   z-index: -1;
   background:
-    radial-gradient(38rem 26rem at 78% 45%, rgb(240 106 31 / 0.16), transparent 70%),
-    linear-gradient(rgb(126 166 216 / 0.06) 1px, transparent 1px) 0 0 / 44px 44px,
-    linear-gradient(90deg, rgb(126 166 216 / 0.06) 1px, transparent 1px) 0 0 / 44px 44px;
+    radial-gradient(38rem 26rem at 78% 45%, rgb(63 166 107 / 0.16), transparent 70%),
+    linear-gradient(rgb(31 122 77 / 0.07) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgb(31 122 77 / 0.07) 1px, transparent 1px) 0 0 / 44px 44px;
   mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
 
@@ -231,12 +231,12 @@ h3 {
 
 .demo {
   margin: 0;
-  background: linear-gradient(180deg, #172131, var(--soot-deep));
+  background: linear-gradient(180deg, #ffffff, var(--soot-deep));
   border: 1px solid var(--seam);
   border-radius: 10px;
   box-shadow:
-    0 30px 80px -30px rgb(0 0 0 / 0.7),
-    0 0 0 1px rgb(255 180 46 / 0.06);
+    0 30px 80px -30px rgb(27 42 34 / 0.16),
+    0 0 0 1px rgb(31 122 77 / 0.06);
   overflow: hidden;
 }
 
@@ -247,7 +247,7 @@ h3 {
   gap: 1rem;
   padding: 0.65rem 1rem;
   border-bottom: 1px solid var(--seam);
-  background: rgb(13 18 25 / 0.6);
+  background: rgb(255 255 255 / 0.75);
 }
 
 .demo__live {
@@ -261,10 +261,10 @@ h3 {
 @keyframes pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(255 180 46 / 0.6);
+    box-shadow: 0 0 0 0 rgb(31 122 77 / 0.6);
   }
   50% {
-    box-shadow: 0 0 0 6px rgb(255 180 46 / 0);
+    box-shadow: 0 0 0 6px rgb(31 122 77 / 0);
   }
 }
 
@@ -338,7 +338,7 @@ h3 {
 
 .demo-score--white {
   color: var(--white-hot);
-  text-shadow: 0 0 18px rgb(255 180 46 / 0.6);
+  text-shadow: 0 0 18px rgb(31 122 77 / 0.6);
 }
 
 .demo__raw {
@@ -369,7 +369,7 @@ h3 {
   height: 6px;
   margin: 1rem 0;
   border-radius: 3px;
-  background: #222c3c;
+  background: #ebe6da;
   overflow: hidden;
 }
 
@@ -464,6 +464,7 @@ h3 {
 
 .samples {
   display: flex;
+  margin-top: 0.75rem !important;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
@@ -501,7 +502,7 @@ h3 {
 }
 
 .textarea::placeholder {
-  color: #7f8ba0;
+  color: #6b7670;
 }
 
 .textarea:focus-visible {
@@ -618,7 +619,7 @@ h3 {
 
 .heat--hot .heat__number,
 .heat--white .heat__number {
-  text-shadow: 0 0 28px rgb(255 180 46 / 0.45);
+  text-shadow: 0 0 28px rgb(31 122 77 / 0.45);
 }
 
 .heat__label {
@@ -629,10 +630,10 @@ h3 {
 .ingot {
   container-type: inline-size;
   height: 28px;
-  background: #222c3c;
+  background: #ebe6da;
   border: 1px solid var(--seam);
   border-radius: 3px;
-  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.5);
+  box-shadow: inset 0 2px 6px rgb(27 42 34 / 0.12);
   overflow: hidden;
 }
 
@@ -686,7 +687,7 @@ h3 {
 .spark--on::before {
   background: var(--molten);
   border-color: var(--molten);
-  box-shadow: 0 0 10px rgb(255 180 46 / 0.7);
+  box-shadow: 0 0 10px rgb(31 122 77 / 0.7);
 }
 
 /* ---------- results ---------- */
@@ -950,13 +951,13 @@ h3 {
 }
 
 .workbench:has(.heat--hot) {
-  border-color: rgb(255 180 46 / 0.35);
-  box-shadow: 0 24px 70px -30px rgb(240 106 31 / 0.45);
+  border-color: rgb(31 122 77 / 0.35);
+  box-shadow: 0 24px 70px -30px rgb(63 166 107 / 0.45);
 }
 
 .workbench:has(.heat--white) {
-  border-color: rgb(255 180 46 / 0.6);
-  box-shadow: 0 24px 80px -24px rgb(255 180 46 / 0.55);
+  border-color: rgb(31 122 77 / 0.6);
+  box-shadow: 0 24px 80px -24px rgb(31 122 77 / 0.55);
 }
 
 .editor-meta {
@@ -1005,7 +1006,7 @@ kbd {
 }
 
 .button--molten:hover:not(:disabled) {
-  box-shadow: 0 8px 24px -8px rgb(255 180 46 / 0.6);
+  box-shadow: 0 8px 24px -8px rgb(31 122 77 / 0.6);
 }
 
 .button--done,
@@ -1018,7 +1019,7 @@ kbd {
 }
 
 .chip:hover {
-  background: rgb(240 106 31 / 0.08);
+  background: rgb(63 166 107 / 0.08);
 }
 
 .chip:active {
@@ -1034,7 +1035,7 @@ kbd {
 .spinner {
   width: 1rem;
   height: 1rem;
-  border: 2px solid rgb(22 24 28 / 0.25);
+  border: 2px solid rgb(255 255 255 / 0.45);
   border-top-color: var(--iron);
   border-radius: 50%;
   animation: spin 700ms linear infinite;
@@ -1109,7 +1110,7 @@ kbd {
 .forging__lines span {
   height: 0.85rem;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--soot) 0%, #253042 50%, var(--soot) 100%);
+  background: linear-gradient(90deg, var(--soot) 0%, #f1ece2 50%, var(--soot) 100%);
   background-size: 200% 100%;
   animation: heat-sweep 1.8s linear infinite;
 }
@@ -1172,7 +1173,7 @@ kbd {
 
 .compare__track {
   height: 12px;
-  background: #222c3c;
+  background: #ebe6da;
   border-radius: 3px;
   overflow: hidden;
 }
@@ -1190,7 +1191,7 @@ kbd {
 
 .compare__row--after .compare__fill {
   background: linear-gradient(90deg, var(--ember), var(--molten));
-  box-shadow: 0 0 12px rgb(255 180 46 / 0.5);
+  box-shadow: 0 0 12px rgb(31 122 77 / 0.5);
   animation-delay: 250ms;
 }
 
@@ -1211,7 +1212,7 @@ kbd {
   padding: 0.6rem 0.8rem;
   font-size: 0.9rem;
   color: var(--ash);
-  background: rgb(240 106 31 / 0.12);
+  background: rgb(183 121 31 / 0.12);
   border-left: 3px solid var(--ember);
   border-radius: 3px;
 }
@@ -1220,37 +1221,37 @@ kbd {
 
 .mark--role,
 .legend--role {
-  --signal: #7c9cbd;
+  --signal: #2f6fa3;
 }
 
 .mark--task,
 .legend--task {
-  --signal: #ffb42e;
+  --signal: #a16207;
 }
 
 .mark--context,
 .legend--context {
-  --signal: #4fd1c5;
+  --signal: #0f766e;
 }
 
 .mark--constraints,
 .legend--constraints {
-  --signal: #b794f4;
+  --signal: #6d28d9;
 }
 
 .mark--format,
 .legend--format {
-  --signal: #f6894a;
+  --signal: #c2410c;
 }
 
 .mark--examples,
 .legend--examples {
-  --signal: #68d391;
+  --signal: #15803d;
 }
 
 .mark--vague,
 .legend--vague {
-  --signal: #ff8a7a;
+  --signal: #b42318;
 }
 
 /* ---------- prompt X-ray ---------- */
@@ -1381,13 +1382,13 @@ kbd {
 }
 
 .radar__shape {
-  fill: rgb(255 180 46 / 0.18);
+  fill: rgb(31 122 77 / 0.18);
   stroke: var(--molten);
   stroke-width: 2;
   stroke-linejoin: round;
   transform-origin: 120px 120px;
   animation: radar-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  filter: drop-shadow(0 0 10px rgb(255 180 46 / 0.35));
+  filter: drop-shadow(0 0 10px rgb(31 122 77 / 0.35));
 }
 
 .radar__dot {
@@ -1478,7 +1479,7 @@ kbd {
 .answer__skeleton span {
   height: 0.85rem;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--soot) 0%, #253042 50%, var(--soot) 100%);
+  background: linear-gradient(90deg, var(--soot) 0%, #f1ece2 50%, var(--soot) 100%);
   background-size: 200% 100%;
   animation: heat-sweep 1.6s linear infinite;
 }
@@ -1489,6 +1490,124 @@ kbd {
 
 .answer__skeleton span:nth-child(3) {
   width: 64%;
+}
+
+/* ---------- editor tools: language + voice ---------- */
+
+.editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--slag);
+}
+
+.language__select {
+  min-height: 40px;
+  padding: 0.35rem 2rem 0.35rem 0.75rem;
+  font: inherit;
+  color: var(--ash);
+  background: var(--soot) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2356645b' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 0.7rem center / 0.7rem;
+  border: 1px solid var(--seam);
+  border-radius: 6px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.language__select:hover {
+  border-color: var(--molten);
+}
+
+.mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.35rem 0.95rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--molten);
+  background: rgb(31 122 77 / 0.08);
+  border: 1px solid rgb(31 122 77 / 0.35);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.mic:hover:not(:disabled) {
+  background: rgb(31 122 77 / 0.15);
+}
+
+.mic__icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: currentColor;
+}
+
+@keyframes recording {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(180 35 24 / 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgb(180 35 24 / 0);
+  }
+}
+
+.mic--recording {
+  color: #fff;
+  background: var(--danger);
+  border-color: var(--danger);
+  animation: recording 1.4s ease-in-out infinite;
+}
+
+.mic--recording:hover:not(:disabled) {
+  background: #8f1c13;
+}
+
+.mic--transcribing {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.gauge-note {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.85rem;
+  color: var(--slag);
+  background: var(--soot);
+  border: 1px dashed var(--seam);
+  border-radius: 4px;
+}
+
+.elapsed {
+  display: inline-block;
+  min-width: 2.5ch;
+  padding: 0 0.4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--molten);
+  background: rgb(31 122 77 / 0.1);
+  border-radius: 999px;
+}
+
+.drive__wait {
+  margin-top: 1rem;
 }
 
 /* ---------- responsive ---------- */

@@ -2,8 +2,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { createClientFromEnv, GeminiImprover } from './gemini.js';
-import { modelsFromEnv } from './models.js';
+import { fastModelsFromEnv, modelsFromEnv } from './models.js';
 import { GeminiAnswerRunner } from './runner.js';
+import { GeminiTranscriber } from './transcriber.js';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 // Compiled output lives in dist-server/server, the built client in dist/.
@@ -14,7 +15,8 @@ const client = createClientFromEnv();
 const models = modelsFromEnv();
 const app = createApp({
   improver: new GeminiImprover(client, models),
-  runner: new GeminiAnswerRunner(client, models),
+  runner: new GeminiAnswerRunner(client, fastModelsFromEnv()),
+  transcriber: new GeminiTranscriber(client, fastModelsFromEnv()),
   staticDir: process.env.NODE_ENV === 'production' ? staticDir : undefined,
 });
 

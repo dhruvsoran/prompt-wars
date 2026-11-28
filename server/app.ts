@@ -9,22 +9,25 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { analyzePrompt } from '../shared/analyzer.js';
 import { PROMPT_PATTERNS } from '../shared/patterns.js';
-import { compareRequestSchema, promptRequestSchema } from '../shared/schemas.js';
+import { compareRequestSchema, promptRequestSchema, transcribeRequestSchema } from '../shared/schemas.js';
 import type { Improver } from './gemini.js';
 import { describeGeminiError } from './models.js';
 import type { AnswerRunner } from './runner.js';
+import type { Transcriber } from './transcriber.js';
 
 export interface AppOptions {
   improver: Improver;
   /** Runs prompts for the side-by-side test drive. Omit to disable it. */
   runner?: AnswerRunner;
+  /** Turns recorded speech into prompt text. Omit to disable voice input. */
+  transcriber?: Transcriber;
   /** Directory with the built front-end. Omit to serve the API only. */
   staticDir?: string;
   /** Requests per minute per IP for /api. */
   rateLimitPerMinute?: number;
 }
 
-export function createApp({ improver, runner, staticDir, rateLimitPerMinute = 30 }: AppOptions): express.Express {
+export function createApp({ improver, runner, transcriber, staticDir, rateLimitPerMinute = 30 }: AppOptions): express.Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -49,7 +52,9 @@ export function createApp({ improver, runner, staticDir, rateLimitPerMinute = 30
     }),
   );
   app.use(compression());
-  app.use(express.json({ limit: '16kb' }));
+  // Small JSON bodies everywhere, except recorded audio which gets its own larger limit.
+  const smallJson = express.json({ limit: '16kb' });
+  app.use((req, res, next) => (req.path === '/api/transcribe' ? next() : smallJson(req, res, next)));
 
   const api = express.Router();
   api.use(
@@ -63,7 +68,7 @@ export function createApp({ improver, runner, staticDir, rateLimitPerMinute = 30
   );
 
   api.get('/health', (_req, res) => {
-    res.json({ status: 'ok', testDrive: Boolean(runner?.available) });
+    res.json({ status: 'ok', testDrive: Boolean(runner?.available), voice: Boolean(transcriber?.available) });
   });
 
   api.get('/patterns', (_req, res) => {
@@ -87,8 +92,9 @@ export function createApp({ improver, runner, staticDir, rateLimitPerMinute = 30
       return;
     }
     try {
-      const improvement = await improver.improve(parsed.data.prompt);
-      res.json({ ...improvement, analysis: analyzePrompt(improvement.improvedPrompt) });
+      const improvement = await improver.improve(parsed.data.prompt, parsed.data.language);
+      // Scoring reads English keywords, so score the English version of non-English rewrites.
+      res.json({ ...improvement, analysis: analyzePrompt(improvement.englishVersion ?? improvement.improvedPrompt) });
     } catch (error) {
       next(error);
     }
@@ -105,10 +111,30 @@ export function createApp({ improver, runner, staticDir, rateLimitPerMinute = 30
       return;
     }
     try {
-      const [original, improved] = await Promise.all([runner.run(parsed.data.original), runner.run(parsed.data.improved)]);
+      const { language } = parsed.data;
+      const [original, improved] = await Promise.all([runner.run(parsed.data.original, language), runner.run(parsed.data.improved, language)]);
       res.json({ original, improved });
     } catch (error) {
       console.warn(`Test drive failed: ${(error as Error).message}`);
+      res.status(502).json({ error: describeGeminiError(error) });
+    }
+  });
+
+  api.post('/transcribe', express.json({ limit: '3mb' }), async (req, res) => {
+    const parsed = transcribeRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' });
+      return;
+    }
+    if (!transcriber?.available) {
+      res.status(503).json({ error: 'Voice input needs a Gemini API key on the server.' });
+      return;
+    }
+    try {
+      const text = await transcriber.transcribe(parsed.data.audio, parsed.data.mimeType);
+      res.json({ text });
+    } catch (error) {
+      console.warn(`Transcription failed: ${(error as Error).message}`);
       res.status(502).json({ error: describeGeminiError(error) });
     }
   });
@@ -131,7 +157,8 @@ export function createApp({ improver, runner, staticDir, rateLimitPerMinute = 30
   app.use((error: Error & { status?: number; type?: string }, _req: Request, res: Response, _next: NextFunction) => {
     const status = error.status && error.status >= 400 && error.status < 500 ? error.status : 500;
     if (status === 500) console.error(error);
-    res.status(status).json({ error: status === 500 ? 'Internal server error' : 'Invalid request body' });
+    const message = status === 413 ? 'Request is too large' : 'Invalid request body';
+    res.status(status).json({ error: status === 500 ? 'Internal server error' : message });
   });
 
   return app;

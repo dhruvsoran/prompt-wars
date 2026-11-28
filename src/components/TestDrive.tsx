@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, requestComparison, type CompareResponse } from '../api.js';
+import { useElapsedSeconds } from '../hooks/useElapsedSeconds.js';
 import { markdownToPlainText } from '../plainText.js';
 
 interface TestDriveProps {
   original: string;
   improved: string;
+  language?: string;
 }
 
 type State = { phase: 'idle' } | { phase: 'loading' } | { phase: 'done'; answers: CompareResponse } | { phase: 'error'; message: string };
 
 /** Runs the original and improved prompts through Gemini and shows both answers side by side. */
-export function TestDrive({ original, improved }: TestDriveProps) {
+export function TestDrive({ original, improved, language = 'auto' }: TestDriveProps) {
   const [state, setState] = useState<State>({ phase: 'idle' });
   const abortRef = useRef<AbortController | null>(null);
 
@@ -22,15 +24,16 @@ export function TestDrive({ original, improved }: TestDriveProps) {
     abortRef.current = controller;
     setState({ phase: 'loading' });
     try {
-      const answers = await requestComparison(original, improved, controller.signal);
+      const answers = await requestComparison(original, improved, language, controller.signal);
       setState({ phase: 'done', answers });
     } catch (caught) {
       if (controller.signal.aborted) return;
       setState({ phase: 'error', message: caught instanceof ApiError ? caught.message : 'Something went wrong. Please try again.' });
     }
-  }, [original, improved]);
+  }, [original, improved, language]);
 
   const isLoading = state.phase === 'loading';
+  const seconds = useElapsedSeconds(isLoading);
 
   return (
     <section className="drive reveal" aria-labelledby="drive-heading" aria-busy={isLoading}>
@@ -50,6 +53,8 @@ export function TestDrive({ original, improved }: TestDriveProps) {
           {state.message}
         </p>
       )}
+
+      {isLoading && <p className="muted drive__wait">Waiting for Gemini… {seconds}s</p>}
 
       {(isLoading || state.phase === 'done') && (
         <div className="drive__grid">
