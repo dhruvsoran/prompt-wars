@@ -2,7 +2,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { createClientFromEnv, GeminiImprover } from './gemini.js';
-import { fastModelsFromEnv, modelsFromEnv } from './models.js';
+import { fastModelsFromEnv } from './models.js';
+import { GeminiProbe } from './probe.js';
 import { GeminiJudge } from './judge.js';
 import { GeminiAnswerRunner } from './runner.js';
 import { GeminiTranscriber } from './transcriber.js';
@@ -13,17 +14,19 @@ const staticDir = path.resolve(currentDir, '../../dist');
 const port = Number(process.env.PORT) || 8080;
 
 const client = createClientFromEnv();
-const models = modelsFromEnv();
+// Flash-Lite first everywhere: it answers in a few seconds; full Flash models are the fallback.
+const models = fastModelsFromEnv();
 const app = createApp({
   improver: new GeminiImprover(client, models),
-  runner: new GeminiAnswerRunner(client, fastModelsFromEnv()),
-  transcriber: new GeminiTranscriber(client, fastModelsFromEnv()),
-  judge: new GeminiJudge(client, fastModelsFromEnv()),
+  runner: new GeminiAnswerRunner(client, models),
+  transcriber: new GeminiTranscriber(client, models),
+  judge: new GeminiJudge(client, models),
+  probe: new GeminiProbe(client, models),
   staticDir: process.env.NODE_ENV === 'production' ? staticDir : undefined,
 });
 
 const server = app.listen(port, () => {
-  const mode = process.env.GEMINI_API_KEY ? 'Gemini' : 'rule-based fallback (set GEMINI_API_KEY to enable Gemini)';
+  const mode = client ? 'Gemini' : 'rule-based fallback (set GEMINI_API_KEY to enable Gemini)';
   console.log(`PromptForge listening on http://localhost:${port} using ${mode}`);
 });
 

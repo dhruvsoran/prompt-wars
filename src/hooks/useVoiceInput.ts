@@ -19,7 +19,7 @@ export function isVoiceSupported(): boolean {
  * Records speech with the microphone and has Gemini transcribe it, so voice
  * input works in any browser and any language.
  */
-export function useVoiceInput(onTranscript: (text: string) => void) {
+export function useVoiceInput(onTranscript: (text: string) => void, language = 'auto') {
   const [state, setState] = useState<VoiceState>('idle');
   const [error, setError] = useState('');
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -69,7 +69,7 @@ export function useVoiceInput(onTranscript: (text: string) => void) {
       }
       setState('transcribing');
       try {
-        const text = await requestTranscription(audio);
+        const text = await requestTranscription(audio, language);
         if (text.trim()) onTranscript(text);
         else setError('No speech was detected. Try speaking a little closer to the microphone.');
       } catch (caught) {
@@ -83,7 +83,7 @@ export function useVoiceInput(onTranscript: (text: string) => void) {
     recorder.start();
     setState('recording');
     stopTimerRef.current = setTimeout(() => recorder.state === 'recording' && recorder.stop(), MAX_RECORDING_MS);
-  }, [onTranscript]);
+  }, [onTranscript, language]);
 
   const toggle = useCallback(() => {
     if (state === 'recording') stop();

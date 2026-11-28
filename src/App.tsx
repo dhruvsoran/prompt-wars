@@ -40,7 +40,7 @@ export default function App() {
   const forge = usePromptForge();
   useScrollReveal();
   const ids = { prompt: useId(), hint: useId(), count: useId(), shortcut: useId(), language: useId(), target: useId() };
-  const voice = useVoiceInput(forge.appendSpoken);
+  const voice = useVoiceInput(forge.appendSpoken, forge.language);
   const forgingSeconds = useElapsedSeconds(forge.isImproving);
   const recordingSeconds = useElapsedSeconds(voice.state === 'recording');
   const nonLatin = isMostlyNonLatin(forge.prompt);
@@ -145,6 +145,9 @@ export default function App() {
                 )}
               </div>
             </div>
+            {voice.supported && forge.language === AUTO_LANGUAGE && (
+              <p className="muted voice-tip">Speaking in another language? Choose it under Language for the most accurate voice typing.</p>
+            )}
             {voice.error && (
               <p className="error" role="alert">
                 {voice.error}

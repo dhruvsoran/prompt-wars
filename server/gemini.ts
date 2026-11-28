@@ -11,7 +11,8 @@ import { geminiImprovementSchema } from '../shared/schemas.js';
 import { improvePromptWithRules, type Improvement } from '../shared/improver.js';
 import { languageName } from '../shared/languages.js';
 import { targetGuidance } from '../shared/targets.js';
-import { describeGeminiError, ModelRouter, modelsFromEnv } from './models.js';
+import { describeGeminiError, fastModelsFromEnv, ModelRouter, modelsFromEnv } from './models.js';
+import { parseModelJson } from './json.js';
 import { LruCache, withTimeout } from './utils.js';
 
 export interface Improver {
@@ -59,8 +60,8 @@ export function languageInstruction(language?: string): string {
     : 'Write improvedPrompt and the rationale in the same language as the user prompt.';
 }
 
-/** Fail over to the instant rule-based rewrite rather than keep a user waiting. */
-const DEFAULT_TIMEOUT_MS = 12_000;
+/** Fail over to the instant rule-based rewrite rather than keep a user waiting too long. */
+const DEFAULT_TIMEOUT_MS = 20_000;
 const CACHE_LIMIT = 100;
 
 
@@ -103,7 +104,7 @@ export class GeminiImprover implements Improver {
         }),
         this.timeoutMs,
       );
-      const parsed = geminiImprovementSchema.parse(JSON.parse(response.text ?? ''));
+      const parsed = geminiImprovementSchema.parse(parseModelJson(response.text));
       return { ...parsed, source: 'gemini' };
     } catch (error) {
       this.logger.warn(`Gemini unavailable, using rule-based fallback: ${(error as Error).message}`);
@@ -112,13 +113,22 @@ export class GeminiImprover implements Improver {
   }
 }
 
+/**
+ * Reads the key from GEMINI_API_KEY (or GOOGLE_API_KEY), tolerating the
+ * stray quotes and spaces that often sneak in when pasting into a dashboard.
+ */
+export function readApiKey(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = (env.GEMINI_API_KEY ?? env.GOOGLE_API_KEY ?? '').trim().replace(/^["']|["']$/g, '').trim();
+  return raw || null;
+}
+
 /** Creates the Gemini client from environment variables, or null when no key is set. */
 export function createClientFromEnv(env: NodeJS.ProcessEnv = process.env): GenerateContentClient | null {
-  const apiKey = env.GEMINI_API_KEY?.trim();
+  const apiKey = readApiKey(env);
   return apiKey ? new GoogleGenAI({ apiKey }).models : null;
 }
 
 /** Builds the improver from environment variables. */
 export function createImproverFromEnv(env: NodeJS.ProcessEnv = process.env): GeminiImprover {
-  return new GeminiImprover(createClientFromEnv(env), modelsFromEnv(env));
+  return new GeminiImprover(createClientFromEnv(env), fastModelsFromEnv(env));
 }

@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { languageName } from '../shared/languages.js';
 import { type GenerateContentClient } from './gemini.js';
+import { parseModelJson } from './json.js';
 import { ModelRouter } from './models.js';
 import { withTimeout } from './utils.js';
 
@@ -102,7 +103,7 @@ export class GeminiJudge implements Judge {
       }),
       this.timeoutMs,
     );
-    const reply = judgeReplySchema.parse(JSON.parse(response.text ?? ''));
+    const reply = judgeReplySchema.parse(parseModelJson(response.text));
 
     const improvedRating = improvedFirst ? reply.answer1 : reply.answer2;
     const originalRating = improvedFirst ? reply.answer2 : reply.answer1;

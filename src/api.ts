@@ -87,14 +87,14 @@ export function blobToBase64(blob: Blob): Promise<string> {
 }
 
 /** Sends recorded speech to Gemini and returns the transcript in the spoken language. */
-export async function requestTranscription(audio: Blob, signal?: AbortSignal): Promise<string> {
+export async function requestTranscription(audio: Blob, language = 'auto', signal?: AbortSignal): Promise<string> {
   const base64 = await blobToBase64(audio);
   let response: Response;
   try {
     response = await fetch('/api/transcribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audio: base64, mimeType: audio.type || 'audio/webm' }),
+      body: JSON.stringify({ audio: base64, mimeType: audio.type || 'audio/webm', language }),
       signal,
     });
   } catch {

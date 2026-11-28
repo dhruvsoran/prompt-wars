@@ -57,6 +57,8 @@ describe('voice input in the app', () => {
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
     render(<App />);
+    expect(screen.getByText(/Choose it under Language for the most accurate voice typing/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Language'), 'hi');
 
     await user.click(screen.getByRole('button', { name: 'Speak' }));
     expect(screen.getByRole('button', { name: /Stop/ })).toHaveAttribute('aria-pressed', 'true');
@@ -66,6 +68,7 @@ describe('voice input in the app', () => {
     const call = fetchMock.mock.calls.find(([url]) => url === '/api/transcribe') as unknown as [string, RequestInit];
     const body = JSON.parse(call[1].body as string);
     expect(body.mimeType).toBe('audio/webm');
+    expect(body.language).toBe('hi');
     expect(body.audio).toMatch(/^[A-Za-z0-9+/]+=*$/);
   });
 

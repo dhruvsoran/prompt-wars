@@ -36,6 +36,7 @@ export const compareRequestSchema = z.object({
 /** Spoken audio for POST /api/transcribe (base64, about one minute max). */
 export const MAX_AUDIO_BASE64_LENGTH = 2_800_000;
 export const transcribeRequestSchema = z.object({
+  language: languageSchema,
   mimeType: z.string().regex(/^audio\/[a-z0-9.+-]+(;\s*codecs=[a-z0-9.,"\s-]+)?$/i, 'mimeType must be an audio type'),
   audio: z
     .string()

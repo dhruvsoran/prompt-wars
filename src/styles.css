@@ -2606,3 +2606,8 @@ h2 {
   background: #faf7f1;
   border: 1px solid var(--seam);
 }
+
+.voice-tip {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}

@@ -15,6 +15,7 @@ import type { Improver } from './gemini.js';
 import { describeGeminiError } from './models.js';
 import type { AnswerRunner } from './runner.js';
 import type { Judge } from './judge.js';
+import type { ProbeResult } from './probe.js';
 import type { Transcriber } from './transcriber.js';
 
 export interface AppOptions {
@@ -25,13 +26,15 @@ export interface AppOptions {
   transcriber?: Transcriber;
   /** Blindly compares the two test-drive answers. Omit to disable the judge. */
   judge?: Judge;
+  /** Live Gemini check for GET /api/health/gemini. */
+  probe?: { check(): Promise<ProbeResult> };
   /** Directory with the built front-end. Omit to serve the API only. */
   staticDir?: string;
   /** Requests per minute per IP for /api. */
   rateLimitPerMinute?: number;
 }
 
-export function createApp({ improver, runner, transcriber, judge, staticDir, rateLimitPerMinute = 30 }: AppOptions): express.Express {
+export function createApp({ improver, runner, transcriber, judge, probe, staticDir, rateLimitPerMinute = 30 }: AppOptions): express.Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -74,6 +77,12 @@ export function createApp({ improver, runner, transcriber, judge, staticDir, rat
 
   api.get('/health', (_req, res) => {
     res.json({ status: 'ok', testDrive: Boolean(runner?.available), voice: Boolean(transcriber?.available), judge: Boolean(judge?.available) });
+  });
+
+  api.get('/health/gemini', async (_req, res) => {
+    const result = probe ? await probe.check() : { configured: false, ok: false, error: 'Gemini check is not available.' };
+    res.set('Cache-Control', 'no-store');
+    res.status(result.ok ? 200 : 503).json(result);
   });
 
   api.get('/patterns', (_req, res) => {
@@ -154,7 +163,7 @@ export function createApp({ improver, runner, transcriber, judge, staticDir, rat
       return;
     }
     try {
-      const text = await transcriber.transcribe(parsed.data.audio, parsed.data.mimeType);
+      const text = await transcriber.transcribe(parsed.data.audio, parsed.data.mimeType, parsed.data.language);
       res.json({ text });
     } catch (error) {
       console.warn(`Transcription failed: ${(error as Error).message}`);
