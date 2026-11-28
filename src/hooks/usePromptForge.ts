@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, ty
 import { analyzePrompt, type AnalysisResult } from '../../shared/analyzer.js';
 import { applyPattern } from '../../shared/patterns.js';
 import { AUTO_LANGUAGE } from '../../shared/languages.js';
+import { DEFAULT_TARGET } from '../../shared/targets.js';
 import { ApiError, requestImprovement, wakeServer, type ImproveResponse } from '../api.js';
 
 const EMPTY_PROMPT_MESSAGE = 'Type or paste a prompt first.';
@@ -14,6 +15,7 @@ const COPIED_RESET_MS = 2000;
 export function usePromptForge() {
   const [prompt, setPrompt] = useState('');
   const [language, setLanguage] = useState(AUTO_LANGUAGE);
+  const [target, setTarget] = useState(DEFAULT_TARGET);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [improvement, setImprovement] = useState<ImproveResponse | null>(null);
   /** The exact prompt the current improvement was made from (for the test drive). */
@@ -79,7 +81,7 @@ export function usePromptForge() {
     const rewriteStart = performance.now();
     setTimings({ analyse: rewriteStart - analyseStart });
     try {
-      const result = await requestImprovement(trimmed, language, controller.signal);
+      const result = await requestImprovement(trimmed, language, target, controller.signal);
       setTimings((current) => ({ ...current, rewrite: performance.now() - rewriteStart }));
       setImprovedFrom(trimmed);
       setImprovement(result);
@@ -91,7 +93,7 @@ export function usePromptForge() {
     } finally {
       if (abortRef.current === controller) setIsImproving(false);
     }
-  }, [rejectEmpty, trimmed, language]);
+  }, [rejectEmpty, trimmed, language, target]);
 
   /** Appends dictated text to the editor. */
   const appendSpoken = useCallback((text: string) => {
@@ -150,6 +152,8 @@ export function usePromptForge() {
     setPrompt,
     language,
     setLanguage,
+    target,
+    setTarget,
     appendSpoken,
     analysis,
     liveAnalysis,

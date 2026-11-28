@@ -1,16 +1,19 @@
 import { useEffect, useId, useRef } from 'react';
 import { analyzePrompt, MAX_PROMPT_LENGTH } from '../shared/analyzer.js';
 import { AUTO_LANGUAGE, isMostlyNonLatin, LANGUAGES } from '../shared/languages.js';
+import { TARGETS } from '../shared/targets.js';
 import { ForgeDemo } from './components/ForgeDemo.js';
 import { ForgingPanel } from './components/ForgingPanel.js';
 import { HeatGauge } from './components/HeatGauge.js';
 import { ImprovedPrompt } from './components/ImprovedPrompt.js';
+import { LanguageMarquee } from './components/LanguageMarquee.js';
 import { PatternLibrary } from './components/PatternLibrary.js';
 import { Pipeline } from './components/Pipeline.js';
 import { PromptXray } from './components/PromptXray.js';
 import { ScoreCard } from './components/ScoreCard.js';
 import { TestDrive } from './components/TestDrive.js';
 import { WelcomeCurtain } from './components/WelcomeCurtain.js';
+import { WhyPromptForge } from './components/WhyPromptForge.js';
 import { prefersReducedMotion } from './hooks/useCountUp.js';
 import { useElapsedSeconds } from './hooks/useElapsedSeconds.js';
 import { usePromptForge } from './hooks/usePromptForge.js';
@@ -36,7 +39,7 @@ const EMPTY_DIMENSIONS = analyzePrompt('').dimensions;
 export default function App() {
   const forge = usePromptForge();
   useScrollReveal();
-  const ids = { prompt: useId(), hint: useId(), count: useId(), shortcut: useId(), language: useId() };
+  const ids = { prompt: useId(), hint: useId(), count: useId(), shortcut: useId(), language: useId(), target: useId() };
   const voice = useVoiceInput(forge.appendSpoken);
   const forgingSeconds = useElapsedSeconds(forge.isImproving);
   const recordingSeconds = useElapsedSeconds(voice.state === 'recording');
@@ -58,7 +61,7 @@ export default function App() {
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
-      <header className="site-header">
+      <header className="site-header theme-dark">
         <p className="logo">
           <svg className="logo__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
             <path d="M4 12h18l6-4v6l-6 2H18l2 8h4v4H8v-4h4l2-8H8a4 4 0 0 1-4-4z" />
@@ -73,9 +76,12 @@ export default function App() {
       </header>
 
       <main id="main" tabIndex={-1}>
-        <div className="hero">
+        <div className="hero theme-dark">
           <div className="hero__copy">
-            <p className="hero__kicker">AI prompt coach for students, creators and teams</p>
+            <p className="hero__badge">
+              <span className="hero__badge-new">New</span>
+              Five-stage AI pipeline with a blind judge
+            </p>
             <h1 className="hero__title">Raw prompts in. Forged prompts out.</h1>
             <p className="lead">
               PromptForge scores your prompt as you type, shows exactly what is missing, and lets Google Gemini rewrite it. Then it test-drives both
@@ -93,6 +99,8 @@ export default function App() {
           <ForgeDemo />
         </div>
 
+        <LanguageMarquee />
+
         <form className="workbench" onSubmit={forge.analyze} noValidate aria-busy={forge.isImproving}>
           <div className="workbench__editor">
             <div className="editor-head">
@@ -107,6 +115,16 @@ export default function App() {
                     {LANGUAGES.map((language) => (
                       <option key={language.code} value={language.code}>
                         {language.native === language.name ? language.name : `${language.native} (${language.name})`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="language" htmlFor={ids.target}>
+                  <span className="language__label">Optimise for</span>
+                  <select id={ids.target} className="language__select" value={forge.target} onChange={(event) => forge.setTarget(event.target.value)}>
+                    {TARGETS.map((target) => (
+                      <option key={target.id} value={target.id}>
+                        {target.name}
                       </option>
                     ))}
                   </select>
@@ -229,10 +247,12 @@ export default function App() {
 
         {forge.improvement && <TestDrive drive={testDrive.drive} judge={testDrive.judge} onRun={testDrive.run} />}
 
+        <WhyPromptForge />
+
         <PatternLibrary onApply={forge.applyTechnique} />
       </main>
 
-      <footer className="site-footer">
+      <footer className="site-footer theme-dark">
         <p>
           <strong>PromptForge by Prithv-E</strong>, built for PromptWars × AI Vibeathon 2026 with Google Gemini. Prompts are processed in memory and
           never stored.

@@ -81,6 +81,11 @@ describe('App', () => {
     expect(screen.getByText('Added a format.')).toBeInTheDocument();
     await expectNoAxeViolations(container);
 
+    expect(screen.getByRole('link', { name: /Open in ChatGPT/ })).toHaveAttribute(
+      'href',
+      `https://chatgpt.com/?q=${encodeURIComponent('You are a teacher. Explain climate change to students in 5 bullet points.')}`,
+    );
+    expect(screen.getByRole('link', { name: /Open in Claude/ })).toHaveAttribute('target', '_blank');
     await user.click(screen.getByRole('button', { name: 'Edit this version' }));
     expect(screen.getByLabelText('Your prompt')).toHaveValue('You are a teacher. Explain climate change to students in 5 bullet points.');
   });
@@ -265,7 +270,7 @@ describe('App', () => {
     expect(await screen.findByText('• The Moon pulls the ocean.')).toBeInTheDocument();
     expect(screen.getByText('Tides are waves.')).toBeInTheDocument();
     const bodyFor = (url: string) => JSON.parse(fetchMock.mock.calls.find(([called]) => called === url)?.[1].body as string);
-    expect(bodyFor('/api/improve')).toEqual({ prompt: 'Explain tides', language: 'hi' });
+    expect(bodyFor('/api/improve')).toEqual({ prompt: 'Explain tides', language: 'hi', target: 'general' });
     expect(bodyFor('/api/compare')).toEqual({
       original: 'Explain tides',
       improved: 'You are an oceanographer. Explain tides in 3 bullet points.',
@@ -346,6 +351,22 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('needs a Gemini API key');
   });
 
+  it('sends the chosen target AI with the prompt', async () => {
+    const fetchMock = mockRoutes({
+      '/api/improve': {
+        body: { improvedPrompt: 'A misty forest at dawn', rationale: ['r'], source: 'gemini', analysis: { overall: 60, grade: 'Fair', wordCount: 5, dimensions: [], issues: [] } },
+      },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.selectOptions(screen.getByLabelText('Optimise for'), 'image');
+    await user.type(screen.getByLabelText('Your prompt'), 'a forest');
+    await user.click(screen.getByRole('button', { name: 'Improve with AI' }));
+    await screen.findByRole('heading', { name: 'Improved prompt' });
+    const call = fetchMock.mock.calls.find(([url]) => url === '/api/improve') as unknown as [string, RequestInit];
+    expect(JSON.parse(call[1].body as string).target).toBe('image');
+  });
+
   it('explains live scoring for prompts in Indian scripts', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -371,6 +392,8 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Pause preview' })).toHaveFocus();
     await user.tab();
     expect(screen.getByLabelText('Language')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByLabelText('Optimise for')).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Climate change lesson' })).toHaveFocus();
     await user.keyboard('{Enter}');

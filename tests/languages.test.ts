@@ -77,7 +77,7 @@ describe('POST /api/improve with a language', () => {
       .post('/api/improve')
       .send({ prompt: 'कहानी', language: 'hi' });
     expect(response.status).toBe(200);
-    expect(improve).toHaveBeenCalledWith('कहानी', 'hi');
+    expect(improve).toHaveBeenCalledWith('कहानी', 'hi', 'general');
     expect(response.body.analysis.overall).toBeGreaterThan(50);
   });
 
@@ -85,7 +85,7 @@ describe('POST /api/improve with a language', () => {
     const improve = vi.fn(async () => ({ improvedPrompt: 'x', rationale: ['r'], source: 'rules' as const }));
     const app = createApp({ improver: { improve } });
     await request(app).post('/api/improve').send({ prompt: 'hello' });
-    expect(improve).toHaveBeenCalledWith('hello', 'auto');
+    expect(improve).toHaveBeenCalledWith('hello', 'auto', 'general');
     const bad = await request(app).post('/api/improve').send({ prompt: 'hello', language: 'klingon' });
     expect(bad.status).toBe(400);
   });

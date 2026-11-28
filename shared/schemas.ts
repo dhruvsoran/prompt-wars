@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { MAX_PROMPT_LENGTH } from './analyzer.js';
 import { AUTO_LANGUAGE, LANGUAGE_CODES } from './languages.js';
+import { DEFAULT_TARGET, TARGET_IDS } from './targets.js';
 
 /** Request body for POST /api/analyze and POST /api/improve. */
 export const languageSchema = z.enum(LANGUAGE_CODES).default(AUTO_LANGUAGE);
 
 export const promptRequestSchema = z.object({
   language: languageSchema,
+  target: z.enum(TARGET_IDS).default(DEFAULT_TARGET),
   prompt: z
     .string({ error: 'prompt is required and must be text' })
     .trim()

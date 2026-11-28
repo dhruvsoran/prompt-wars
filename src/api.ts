@@ -24,13 +24,13 @@ export interface Verdict {
 export class ApiError extends Error {}
 
 /** Calls the server to rewrite a prompt with Gemini (or the rule-based fallback). */
-export async function requestImprovement(prompt: string, language = 'auto', signal?: AbortSignal): Promise<ImproveResponse> {
+export async function requestImprovement(prompt: string, language = 'auto', target = 'general', signal?: AbortSignal): Promise<ImproveResponse> {
   let response: Response;
   try {
     response = await fetch('/api/improve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, language }),
+      body: JSON.stringify({ prompt, language, target }),
       signal,
     });
   } catch {

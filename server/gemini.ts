@@ -10,11 +10,12 @@ import { GoogleGenAI } from '@google/genai';
 import { geminiImprovementSchema } from '../shared/schemas.js';
 import { improvePromptWithRules, type Improvement } from '../shared/improver.js';
 import { languageName } from '../shared/languages.js';
+import { targetGuidance } from '../shared/targets.js';
 import { describeGeminiError, ModelRouter, modelsFromEnv } from './models.js';
 import { LruCache, withTimeout } from './utils.js';
 
 export interface Improver {
-  improve(prompt: string, language?: string): Promise<Improvement>;
+  improve(prompt: string, language?: string, target?: string): Promise<Improvement>;
 }
 
 /** A text or inline-data part of a multimodal Gemini request. */
@@ -76,18 +77,18 @@ export class GeminiImprover implements Improver {
     this.router = client ? new ModelRouter(client, models) : null;
   }
 
-  async improve(prompt: string, language?: string): Promise<Improvement> {
-    const key = `${language ?? 'auto'}\u0000${prompt}`;
+  async improve(prompt: string, language?: string, target?: string): Promise<Improvement> {
+    const key = `${language ?? 'auto'}\u0000${target ?? 'general'}\u0000${prompt}`;
     const cached = this.cache.get(key);
     if (cached) return cached;
 
-    const result = await this.generate(prompt, language);
+    const result = await this.generate(prompt, language, target);
     // Only cache real Gemini answers, so a temporary outage is not remembered.
     if (result.source === 'gemini') this.cache.set(key, result);
     return result;
   }
 
-  private async generate(prompt: string, language?: string): Promise<Improvement> {
+  private async generate(prompt: string, language?: string, target?: string): Promise<Improvement> {
     if (!this.router) return improvePromptWithRules(prompt);
 
     try {
@@ -95,7 +96,7 @@ export class GeminiImprover implements Improver {
         this.router.generate({
           contents: `Prompt to improve:\n"""\n${prompt}\n"""`,
           config: {
-            systemInstruction: `${SYSTEM_INSTRUCTION} ${languageInstruction(language)}`,
+            systemInstruction: `${SYSTEM_INSTRUCTION} ${targetGuidance(target)} ${languageInstruction(language)}`,
             responseMimeType: 'application/json',
             temperature: 0.4,
           },

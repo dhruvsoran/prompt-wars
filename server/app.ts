@@ -97,7 +97,7 @@ export function createApp({ improver, runner, transcriber, judge, staticDir, rat
       return;
     }
     try {
-      const improvement = await improver.improve(parsed.data.prompt, parsed.data.language);
+      const improvement = await improver.improve(parsed.data.prompt, parsed.data.language, parsed.data.target);
       res.json(verifyImprovement(parsed.data.prompt, improvement));
     } catch (error) {
       next(error);
