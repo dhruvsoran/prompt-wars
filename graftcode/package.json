@@ -1,0 +1,9 @@
+{
+  "name": "promptforge-engine",
+  "version": "1.0.0",
+  "description": "PromptForge's prompt-scoring engine (analyse, X-ray, rule-based rewrite, quality gate, techniques) hosted on Graftcode Gateway.",
+  "main": "dist/graftcode/src/index.js",
+  "type": "commonjs",
+  "private": true,
+  "license": "MIT"
+}

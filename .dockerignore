@@ -4,3 +4,4 @@ dist-server
 coverage
 .git
 .env
+graftcode/dist
