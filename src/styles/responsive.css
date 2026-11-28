@@ -53,4 +53,9 @@
   .workbench::before {
     animation: none;
   }
+
+  .logo__spark,
+  .rotator__word--on {
+    animation: none;
+  }
 }

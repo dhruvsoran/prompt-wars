@@ -43,8 +43,16 @@ function heatClass(score: number): string {
  * Hero "live preview": types a rough prompt, heats it, and reveals the forged
  * version with real scores. Pausable (WCAG 2.2.2) and static under reduced motion.
  */
-export function ForgeDemo() {
-  const [paused, setPaused] = useState(() => prefersReducedMotion());
+interface ForgeDemoProps {
+  /** Controlled pause state; when omitted the card manages its own. */
+  paused?: boolean;
+  onTogglePause?: () => void;
+}
+
+export function ForgeDemo({ paused: controlledPaused, onTogglePause }: ForgeDemoProps = {}) {
+  const [ownPaused, setOwnPaused] = useState(() => prefersReducedMotion());
+  const paused = controlledPaused ?? ownPaused;
+  const togglePause = onTogglePause ?? (() => setOwnPaused((value) => !value));
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>(() => (prefersReducedMotion() ? 'forged' : 'typing'));
   const [typed, setTyped] = useState(() => (prefersReducedMotion() ? (DEMO_SCENARIOS[0]?.raw.length ?? 0) : 0));
@@ -79,7 +87,7 @@ export function ForgeDemo() {
           <span className="demo__pulse" aria-hidden="true" />
           Live preview
         </span>
-        <button type="button" className="demo__toggle" onClick={() => setPaused((value) => !value)} aria-pressed={paused}>
+        <button type="button" className="demo__toggle" onClick={togglePause} aria-pressed={paused}>
           {paused ? 'Play preview' : 'Pause preview'}
         </button>
       </div>

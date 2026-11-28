@@ -43,9 +43,10 @@
 }
 
 .curtain__mark {
-  width: 3.5rem;
-  height: 3.5rem;
-  fill: #8fd6ab;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 0.5rem;
+  filter: drop-shadow(0 10px 30px rgb(52 194 122 / 0.45));
 }
 
 .curtain__name {

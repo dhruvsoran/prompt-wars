@@ -1,4 +1,9 @@
+import { useState } from 'react';
+import { prefersReducedMotion } from '../hooks/useCountUp.js';
 import { ForgeDemo } from './ForgeDemo.js';
+import { RotatingWord } from './RotatingWord.js';
+
+const HEADLINE_WORDS = ['Forged', 'Sharper', 'Verified', 'Proven', 'Smarter'] as const;
 
 const STEPS = [
   { title: 'Write', text: 'Paste a rough prompt or pick an example.' },
@@ -8,6 +13,8 @@ const STEPS = [
 
 /** Headline, how-it-works steps and the live preview card. */
 export function Hero() {
+  // One pause control (on the preview card) stops all hero motion.
+  const [paused, setPaused] = useState(() => prefersReducedMotion());
   return (
     <div className="hero theme-dark">
       <div className="hero__copy">
@@ -15,7 +22,10 @@ export function Hero() {
           <span className="hero__badge-new">New</span>
           Five-stage AI pipeline with a blind judge
         </p>
-        <h1 className="hero__title">Raw prompts in. Forged prompts out.</h1>
+        <h1 className="hero__title">
+          Raw prompts in. <span className="visually-hidden">Forged</span>
+          <RotatingWord words={HEADLINE_WORDS} paused={paused} /> prompts out.
+        </h1>
         <p className="lead">
           PromptForge scores your prompt as you type, shows exactly what is missing, and lets Google Gemini rewrite it. Then it test-drives both
           versions so you can see the better answer for yourself.
@@ -29,7 +39,7 @@ export function Hero() {
           ))}
         </ol>
       </div>
-      <ForgeDemo />
+      <ForgeDemo paused={paused} onTogglePause={() => setPaused((value) => !value)} />
     </div>
   );
 }
